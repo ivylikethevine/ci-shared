@@ -4,6 +4,25 @@ What changed in this repository and the files it ships, newest first. A
 [roadmap](ROADMAP.md) item moves here when it is done, with what it left in
 force; nothing checks this file.
 
+## 2026-11-29
+
+### Every pin behind its release moved (_batch_)
+
+- Tools: zizmor 1.33.0, checkbashisms 2.26.15, cargo-llvm-cov 0.9.2, cargo-deny
+  0.22.0. Actions: harden-runner v2.23.0, codeql-action v4.39.4,
+  scorecard-action v2.6.0, create-github-app-token v3.4.0. Dependencies:
+  markdownlint-cli2 0.24.2, python-constricter 0.4.7, coverage 7.17.4.
+- checkbashisms went in by hand: 2.26.15 ships the same script, so
+  `scripts/apply_bumps.sh` refuses the unchanged sha256. It matches the copy in
+  Debian's devscripts_2.26.15 source tarball.
+- cargo-deny 0.22.0 narrows `advisories.unmaintained` from `all` to `workspace`
+  where a `deny.toml` does not set it. On sharerr-rs's lock it finds what 0.21.0
+  does, and warns that the ignored RUSTSEC-2026-0374 was not encountered.
+- zizmor 1.33.0's new `dangerous-checkout` audit, run offline, finds nothing
+  here or in the five targets.
+- Left: the targets' own workflows, which `scripts/stale_pins.sh` lists, after
+  the sync.
+
 ## 2026-11-23
 
 ### `plan-scan` leaves a repository's own folders unnamed (_batch_)
