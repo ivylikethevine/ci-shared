@@ -15,7 +15,8 @@ As of 2026-11-20, branch `dev`, level with `main`.
 - Items 17 to 21 are on `main` (pull request 44) and reached the targets
   through the sync; sharerr-rs merged its sync pull request 173 on 2026-11-18.
   Importing items 19 and 20's rulesets into each target is left for the owner.
-- harden-runner v2.22.4 is on `main` here and in all five targets. None of the
+- harden-runner v2.23.0 is in the working tree here; v2.22.4 is on `main` here
+  and in all five targets. None of the
   five `Sync` runs from 2026-11-16 to 11-18 carried the `dns experiment`
   notice, so 10a still waits on one that does. The targets' `CodeQL (actions)`
   runs were not read.
@@ -173,7 +174,7 @@ decision). Later: items 8 and 13.
   of refusing it, and keep `block`: `sync.yml`'s `sync`, this repository's
   alone, and the shared `codeql.yml`'s `CodeQL (actions)`, on `main` here and in
   every target, which puts the question to every target's runs. A run of
-  either that carries the notice and passes under v2.22.4 is the proof. One
+  either that carries the notice and passes under v2.22.4 or later is the proof. One
   that carries it and stays open to its limit says the fix is not on; a
   `CodeQL` run is then retried by `rerun-timeouts.yml`, a `Sync` run takes a
   rerun by hand. None of the six `Sync` runs since its notice landed
