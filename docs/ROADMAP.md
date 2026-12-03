@@ -10,26 +10,33 @@ finished item moves to [CHANGELOG.md](CHANGELOG.md).
 
 ## Where it stands
 
-As of 2026-11-20, branch `dev`, level with `main`.
+As of 2026-12-02, branch `dev`, level with `main`. Run dates are UTC.
 
-- Items 17 to 21 are on `main` (pull request 44) and reached the targets
-  through the sync; sharerr-rs merged its sync pull request 173 on 2026-11-18.
-  Importing items 19 and 20's rulesets into each target is left for the owner.
-- harden-runner v2.23.0 is in the working tree here; v2.22.4 is on `main` here
-  and in all five targets. None of the
-  five `Sync` runs from 2026-11-16 to 11-18 carried the `dns experiment`
-  notice, so 10a still waits on one that does. The targets' `CodeQL (actions)`
-  runs were not read.
-- Items 5 and 16, and item 14's scanner, are done in the working tree
-  ([CHANGELOG](CHANGELOG.md), 2026-11-20): `tests/run.sh` passes all 20
-  suites, and `scripts/check.sh` passes but for the pins, constricter, reuse
-  and audit rows, which need the pinned tools and the virtual environment this
-  machine lacks. `files/.claude/plan-scan` is now the scan's one source, with
-  its suite in `tests/plan_scan_test.sh`; the bash 3.2 check there was skipped
-  (no container engine in this session). Item 14's lint step in each target is
-  left.
-- Item 11 is still unanswered: sync pull request 173 ran every Rust job, so
-  nothing was skipped.
+- Everything through the 2026-11-29 pin bump (pull request 49) is on `main`,
+  and the 2026-12-01 `Sync` run found every target in line with `files/`.
+  say-hi's own workflows still pin harden-runner v2.22.4 beside the shared
+  v2.23.0 (its `tool-versions` report, 2026-11-30); the other targets' own
+  pins were not read.
+- Items 19 and 20's rulesets are live in every repository: a local
+  `scripts/rulesets.sh diff` on 2026-12-02 finds none that differs, with the
+  Actions and immutable-release settings hidden from its token. The scheduled
+  `Sync` runs of 2026-11-24 and 12-01 failed on them, and issue 48 stays open
+  until a scheduled run passes.
+- Pull request 51 (zizmor 1.33.1, rg 16.0.0, coverage 7.17.5) merged to `main`
+  on 2026-12-03 with every check passed, `plan_scan_test` on rg 16.0.0
+  included. `dev` does not have it yet, and its `Sync` run (47030502210) was
+  still opening the targets' pull requests when this was written.
+- 10a still waits: none of the six `Sync` runs from 2026-11-21 to 12-01
+  carried the `dns experiment` notice, the last of them on a westus2 runner.
+  The targets' `CodeQL (actions)` runs were not read.
+- Item 11 has no answer, and no sync pull request will give one as the
+  workflow stands: sharerr-rs's 180 touched only shared CI files and still ran
+  `CodeQL (rust)`.
+- Item 14's scanner is in every target. Its lint step passed on a hosted
+  runner in python-constricter (CI run 47062382864, 2026-12-03); in say-hi,
+  homebrew-tap, sharerr-rs and instadroid it is committed on `dev` and not
+  pushed, so no CI run has shown it there.
+- Not run this session: `tests/run.sh` and `scripts/check.sh`.
 - Open question: items 15 and 22 bind outside contributors' agents, which is
   the owner's call.
 
@@ -38,12 +45,14 @@ As of 2026-11-20, branch `dev`, level with `main`.
 Ranked by value for size. Items are numbered through the file; a letter marks
 one step of an item. S, M and L are sizes.
 
-- Item 14, the `plan-scan` step in each target's lint job (S), in a session
-  that works in the targets.
+- Item 14, the `plan-scan` step in each target's lint job (S): passed in
+  python-constricter's CI, and waiting on the other four targets' first CI
+  run with it.
 - 10a, a passing `Sync` or `CodeQL (actions)` run that carries the
   `dns experiment` notice; then 10b, the `dns-experiment` step's removal and
   its five `audit` jobs back to `block` (M).
-- Item 11's check, which needs a real sync pull request (S).
+- Item 11's check, which needs a pull request where `CodeQL (rust)` skips
+  (S).
 - Item 3, `rerun-timeouts.yml`, after 10b (S); 3a lapses with it.
 - Item 2, `block` for the remaining Linux `audit` jobs, after 10b (M).
 
@@ -147,7 +156,8 @@ decision). Later: items 8 and 13.
   suggests v2.22.3 gates it on a flag fetched at start; it cleared the cooldown
   on 2026-11-13 and was still the newest release on 2026-11-16, when it went
   into `files/`, this repository's own workflows and every target's own
-  (`scripts/bump_pins.sh`). It is on `main` here and in all five targets.
+  (`scripts/bump_pins.sh`). v2.23.0 followed on 2026-11-29 and is on `main`
+  here and in the shared files of all five targets.
   [actions/runner-images#14925](https://github.com/actions/runner-images/issues/14925)
   was closed as completed on 2026-11-06, with no comment from GitHub on the
   DNS-observation part.
@@ -177,8 +187,10 @@ decision). Later: items 8 and 13.
   either that carries the notice and passes under v2.22.4 or later is the proof. One
   that carries it and stays open to its limit says the fix is not on; a
   `CodeQL` run is then retried by `rerun-timeouts.yml`, a `Sync` run takes a
-  rerun by hand. None of the six `Sync` runs since its notice landed
-  (43281842399 on 2026-11-12, five from 2026-11-16 to 11-18) carried it.
+  rerun by hand. None of the twelve `Sync` runs since its notice landed
+  (43281842399 on 2026-11-12, five from 2026-11-16 to 11-18, six from
+  2026-11-21 to 12-01) carried it; 46580517675, the last, ran on westus2
+  without the experiment's resolver.
 - **10b, remove the workaround:** once one passes, drop the step everywhere,
   with its exemption in `lint_workflows.sh` rule 6, and move the five `audit`
   jobs named above back to `block`. Item 2 follows.
@@ -193,11 +205,12 @@ decision). Later: items 8 and 13.
 - **Still runs:** 7m40s on sync pull request 153 (2026-11-02), where every other
   Rust and Docker job skipped.
 - **Verify first:** whether a skipped `CodeQL (rust)` holds a sync pull request's
-  merge. Needs a real sync pull request that touches only shared CI files;
-  nothing local shows it. Pull requests 168, 169 and 173 (2026-11-16 to 11-18)
-  came since; 173 (`.gitignore`, `.gitattributes`, `.claude/rules/` and three
-  more) ran every Rust job, `CodeQL (rust)` 7m51s, so it does not answer. 168
-  and 169 not read.
+  merge. Nothing local shows it, and no sync pull request answers while the
+  job always runs: 180 (2026-11-29; workflows, `tools.txt` and the npm
+  manifests) skipped `clippy + tests`, `msrv` and both Docker builds and ran
+  `CodeQL (rust)` 5m34s, as 153 did. 173, 175 and 177 touched other paths and
+  ran the Rust jobs; 168 and 169 not read. The answer takes a pull request
+  whose `CodeQL (rust)` is made to skip.
 
 ### Safeguards to share
 
@@ -211,10 +224,25 @@ are in the [CHANGELOG](CHANGELOG.md).
 
 #### 14. `plan-scan` in each target's lint job (_batch_, S)
 
-- **What:** `files/.claude/plan-scan` and an `rg` row in `tools.txt` reach every
-  target with the next sync ([CHANGELOG](CHANGELOG.md), 2026-11-20); nothing
-  runs the scanner yet. say-hi commits two plans in `docs/plans/`, and every
-  target receives agent rules under `.claude/rules/`, its default scope.
+- **What:** `files/.claude/plan-scan` and an `rg` row in `tools.txt` are in
+  every target ([CHANGELOG](CHANGELOG.md), 2026-11-20); nothing runs the
+  scanner yet. say-hi commits one plan in `docs/plans/` and two agent rules
+  under `.claude/rules/`, its default scope; homebrew-tap has neither.
+- **Written (2026-12-02), on each target's `dev`:** say-hi's `quick lint`
+  and homebrew-tap's `lint` job as a step of their own, and in sharerr-rs and
+  instadroid as a `plan-scan` check of `scripts/check.sh`, which their quick
+  lint jobs call; homebrew-tap and instadroid install `rg` alone, having no
+  pinned `gitleaks` binary. python-constricter's is a step of its `Docs` job,
+  the one job that runs where only `docs/` changed, and its `tests/ci_local.py`
+  runs the same step with the developer's own lists. Run here with the same
+  allow file, the scan passes in all five; actionlint, `lint_workflows.sh` and
+  zizmor 1.33.1 offline are clean on the five workflows.
+- **Shown on a hosted runner:** python-constricter, whose `Docs` job passed
+  the scan with `rg` 16.0.0 and `gitleaks` 8.30.1 from `setup-tools` (CI run
+  47062382864, 2026-12-03).
+- **Left:** the same in the other four, a CI run that shows the scan passing
+  under the runner's own identity (its full name, hostname and kernel
+  release).
 - **How:** in each target's own lint job, `rg` (and `gitleaks` where the target
   pins it) through `setup-tools`, then `.claude/plan-scan` with no arguments.
   Set `PLAN_SCAN_DIR` to a directory whose `allow` file holds `runner`: on a
@@ -237,8 +265,8 @@ are in the [CHANGELOG](CHANGELOG.md).
   rejects `$/` ("ref is missing"). Every repository's lint gate runs actionlint.
   [rhysd/actionlint#711](https://github.com/rhysd/actionlint/issues/711) and pull
   request 732 are open, but its last release is 2026-03-30 and its last commit
-  2026-04-19, so a fix may not come; 1.7.12 was still the newest and #711 open
-  on 2026-11-16. jactionlint accepts it but is not taken for now (item 7). Not
+  2026-04-19, so a fix may not come; 1.7.12 was still the newest on 2026-11-30
+  and #711 open on 2026-12-02. jactionlint accepts it but is not taken for now (item 7). Not
   evaluated: the fork `kjanat/actionlint`, which says it is a drop-in CLI with
   `$/` and `ubuntu-26.04`, and a `paths` ignore in `.github/actionlint.yaml`
   for the two `$/` messages, as #711 suggests.
@@ -260,8 +288,8 @@ are in the [CHANGELOG](CHANGELOG.md).
 - **What:** [jdx/jactionlint](https://github.com/jdx/jactionlint), an
   MIT-licensed fork of actionlint that accepts `uses: $/...`, which would
   unblock item 4. Not taken: the first release was 2026-10-05, it reached v2.3.0
-  within three weeks with a major bump four days in, has shipped a minor a week
-  since (v2.6.0 on 2026-11-12), and has one maintainer. Revisit once it has a
+  within three weeks with a major bump four days in, has kept shipping minors
+  since (v2.6.0 on 2026-11-12, v2.7.0 on 2026-11-28), and has one maintainer. Revisit once it has a
   settled release history, or drop it if actionlint accepts `$/` first.
 - **Tried (v2.3.0, on a copy of the tree with every local `uses:` rewritten
   to `$/`):** `--profile=correctness` is clean where actionlint 1.7.12 fails
@@ -304,7 +332,7 @@ are in the [CHANGELOG](CHANGELOG.md).
   merged in homebrew-tap, sets `ignore = true` for `[docs/tapes/*.sh]`, so
   `shfmt -l` over its tree skips `fixtures.sh` and `brew style` alone owns that
   layout.
-- **Left:** shfmt 3.14.1, still the newest on 2026-11-16, honors `ignore` only
+- **Left:** shfmt 3.14.1, still the newest on 2026-11-30, honors `ignore` only
   when it walks a directory (`shfmt -d <file>` still reformats it), so whatever
   formats one file on save must also skip a file `shfmt -f <dir>` leaves out.
   Until it does, apply `brew style --fix`'s diff by hand and do not reformat

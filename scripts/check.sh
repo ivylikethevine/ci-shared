@@ -4,7 +4,15 @@
 # it: the `run` lines below are the list. CI's checks workflow runs the same
 # script.
 #
-#   scripts/check.sh
+#   scripts/check.sh           every check
+#   scripts/check.sh --fast    the linters and formatters alone, each over the
+#                              files it reads among those changed since the
+#                              last push, and not at all where it reads none
+#
+# Changed: against the branch's upstream (HEAD where it has none, every file
+# before a first commit), with what is uncommitted or untracked. --fast leaves
+# out what needs the pins, the network or the history, and the generated
+# files' and templates' checks; its zizmor runs offline.
 #
 # Needs the tools.txt pins and requirements-dev.txt's tools on PATH, and
 # `npm ci --prefix .github` once. A
@@ -18,6 +26,36 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 cd "$CI_SHARED_DIR" || exit 1
 ci_tmpdir
 
+fast=0
+case ${1:-} in
+--fast) fast=1 ;;
+"") ;;
+*)
+  echo "usage: check.sh [--fast]" >&2
+  exit 2
+  ;;
+esac
+changed=""
+if [ "$fast" = 1 ]; then
+  if ! git rev-parse -q --verify HEAD >/dev/null 2>&1; then
+    changed="$(git ls-files --cached --others --exclude-standard)"
+  else
+    base=HEAD
+    if git rev-parse -q --verify '@{upstream}' >/dev/null 2>&1; then
+      base="$(git merge-base HEAD '@{upstream}')"
+    fi
+    changed="$(git diff --name-only --diff-filter=d "$base" -- && git ls-files --others --exclude-standard)"
+  fi
+fi
+# keep FILE... - prints each FILE a check is to read: every one, or under
+# --fast those changed
+keep() {
+  local f
+  for f; do
+    if [ "$fast" = 0 ] || grep -qxF -- "$f" <<<"$changed"; then echo "$f"; fi
+  done
+}
+
 failed=0
 run() {
   local name=$1
@@ -30,6 +68,13 @@ run() {
     failed=$((failed + 1))
   fi
 }
+# over COUNT NAME COMMAND... - `run NAME COMMAND...`, unless --fast left it
+# none of the COUNT files it reads
+over() {
+  local count=$1
+  shift
+  if [ "$fast" = 0 ] || [ "$count" -gt 0 ]; then run "$@"; fi
+}
 
 scripts=()
 while IFS= read -r f; do scripts+=("$f"); done < <(
@@ -37,7 +82,32 @@ while IFS= read -r f; do scripts+=("$f"); done < <(
 )
 # shipped bash with no .sh name
 if [ -f files/.claude/plan-scan ]; then scripts+=(files/.claude/plan-scan); fi
-workflows=(.github/workflows/*.yml files/.github/workflows/*.yml)
+mapfile -t scripts < <(keep "${scripts[@]}")
+mapfile -t workflows < <(keep .github/workflows/*.yml files/.github/workflows/*.yml)
+mapfile -t actions < <(keep files/.github/actions/*/action.yml)
+# what constricter reads, then prettier and typos, then markdownlint
+python=(scripts tests) any=(.) md=('**/*.md') unknown=() typos=()
+if [ "$fast" = 1 ]; then
+  mapfile -t python < <(keep scripts/*.py tests/*.py)
+  any=() md=()
+  # not a link: prettier refuses one it is handed, and its target is listed
+  # when that changed
+  while IFS= read -r f; do
+    if [ ! -f "$f" ] || [ -L "$f" ]; then continue; fi
+    any+=("$f")
+    case $f in *.md) md+=("$f") ;; esac
+  done <<<"$changed"
+  # a file prettier has no parser for, and a list that holds raw templates
+  # alone
+  unknown=(--ignore-unknown --no-error-on-unmatched-pattern)
+  # typos reads a hidden file or folder only when handed it, which a run over
+  # the tree never does
+  for f in ${any[@]+"${any[@]}"}; do
+    case /$f in */.*) ;; *) typos+=("$f") ;; esac
+  done
+  # the README's venv, for a shell that has not activated it
+  if [ -d local/venv/bin ]; then PATH="$CI_SHARED_DIR/local/venv/bin:$PATH"; fi
+fi
 bin=.github/node_modules/.bin
 
 # The tools.txt tools checks.yml installs must be their pins on PATH too: a
@@ -64,49 +134,55 @@ pins() {
   done
   return "$ok"
 }
-run pins pins
+if [ "$fast" = 0 ]; then run pins pins; fi
 # zizmor reads GH_TOKEN itself for its online audits, and refuses an empty
 # one, so an empty token is unset rather than left for it to find
 offline=()
-[ -n "${GH_TOKEN:-}" ] || {
+if [ -z "${GH_TOKEN:-}" ] || [ "$fast" = 1 ]; then
   unset GH_TOKEN
   offline=(--offline)
-}
+fi
 
 # A template workflow's blocks can hold a value a target chooses (an egress
 # policy), so lint_workflows.sh reads it rendered below, not raw
 raw_lint_workflows=()
-for f in "${workflows[@]}"; do
+for f in ${workflows[@]+"${workflows[@]}"}; do
   case $f in files/*) ! ci_is_template "${f#files/}" || continue ;; esac
   raw_lint_workflows+=("$f")
 done
-run shellcheck shellcheck -x "${scripts[@]}"
-run shfmt shfmt -d "${scripts[@]}"
-run constricter constricter scripts tests
-run actionlint actionlint "${workflows[@]}"
-run lint-workflows .github/scripts/lint_workflows.sh "${raw_lint_workflows[@]}" files/.github/actions/*/action.yml
-run zizmor zizmor --config .github/zizmor.yml ${offline[@]+"${offline[@]}"} .github/workflows files/.github
+over ${#scripts[@]} shellcheck shellcheck -x ${scripts[@]+"${scripts[@]}"}
+over ${#scripts[@]} shfmt shfmt -d ${scripts[@]+"${scripts[@]}"}
+over ${#python[@]} constricter constricter ${python[@]+"${python[@]}"}
+over ${#workflows[@]} actionlint actionlint ${workflows[@]+"${workflows[@]}"}
+over $((${#raw_lint_workflows[@]} + ${#actions[@]})) lint-workflows .github/scripts/lint_workflows.sh \
+  ${raw_lint_workflows[@]+"${raw_lint_workflows[@]}"} ${actions[@]+"${actions[@]}"}
+over $((${#workflows[@]} + ${#actions[@]})) zizmor zizmor --config .github/zizmor.yml ${offline[@]+"${offline[@]}"} .github/workflows files/.github
 # A Markdown template's markers break the lists around them, and a JSON
 # template's are not JSON, so the raw copies are formatted rendered below
 # instead. .claude/ and local/ are untracked (agent state, which a session may
 # mount as unreadable devices, and this machine's output), as lychee.toml
 # excludes them too.
-raw_prettier=(.) raw_markdownlint=('**/*.md' '#**/node_modules' '#.claude' '#local')
+raw_prettier=(${any[@]+"${any[@]}"}) raw_markdownlint=(${md[@]+"${md[@]}"} '#**/node_modules' '#.claude' '#local')
 while IFS= read -r f; do
   ci_is_template "${f#files/}" || continue
   raw_prettier+=("!$f")
   case $f in *.md) raw_markdownlint+=("#$f") ;; esac
 done < <(find files \( -name '*.md' -o -name '*.json' \) -type f | LC_ALL=C sort)
-run prettier "$bin/prettier" --check "${raw_prettier[@]}"
-run markdownlint "$bin/markdownlint-cli2" "${raw_markdownlint[@]}"
+over ${#any[@]} prettier "$bin/prettier" --check ${unknown[@]+"${unknown[@]}"} "${raw_prettier[@]}"
+over ${#md[@]} markdownlint "$bin/markdownlint-cli2" "${raw_markdownlint[@]}"
 # lychee offline, as each target's CI runs it: a relative link or an anchor
 # that no longer resolves. link-check.yml sweeps the external links weekly.
 # shellcheck disable=SC2329 # run calls it by name
 links() {
-  git ls-files -z '*.md' | xargs -0 -r lychee --config lychee.toml --offline --include-fragments --no-progress
+  local f
+  git ls-files '*.md' | while IFS= read -r f; do keep "$f"; done |
+    xargs -r -d '\n' lychee --config lychee.toml --offline --include-fragments --no-progress
 }
 run lychee links
-run typos typos
+over ${#typos[@]} typos typos ${typos[@]+"${typos[@]}"}
+# what is left needs the pins' versions, the network or the history, or reads
+# the generated files and the templates
+if [ "$fast" = 1 ]; then exit "$failed"; fi
 run gitleaks gitleaks git --redact --no-banner .
 run reuse reuse --no-multiprocessing lint
 
