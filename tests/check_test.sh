@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # scripts/check.sh over a fixture tree with every tool faked: each check runs
-# on the right paths, a failure is counted and annotated, and each template is
-# linted as every target receives it.
+# on the right paths, a failure is counted and annotated, each template is
+# linted as every target receives it, and --fast runs the linters alone over
+# the changed files.
 # shellcheck disable=SC2329 # t_main calls the test_* functions by name
 # shellcheck source=./lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -332,6 +333,87 @@ test_no_templates_no_rendered_checks() {
   t_run "$SCRIPTS/check.sh"
   t_rc 0
   t_no_out "rendered"
+}
+
+test_fast_reads_every_file_before_a_first_commit() {
+  echo '# t' >"$T/tree/README.md"
+  echo 'x = 1' >"$T/tree/scripts/p.py"
+  t_git "$T/tree" add README.md
+  t_run "$SCRIPTS/check.sh" --fast
+  t_rc 0
+  t_out "== shellcheck" "== shfmt" "== constricter" "== actionlint" "== lint-workflows" "== zizmor" \
+    "== prettier" "== markdownlint" "== lychee" "== typos"
+  # nothing that needs the pins, the network or the history, or reads the
+  # generated files and the templates
+  t_no_out "::error" "== pins" "== gitleaks" "== reuse" "== audit" "== usage" "== own-files" "== config" "rendered"
+  t_in -x "$T/tools.log" 'shellcheck -x files/.github/scripts/shared.sh scripts/s.sh tests/t_test.sh' \
+    'constricter scripts/p.py' \
+    'zizmor --config .github/zizmor.yml --offline .github/workflows files/.github' \
+    'lychee --config lychee.toml --offline --include-fragments --no-progress README.md'
+  t_match "$T/tools.log" '^actionlint \.github/workflows/checks\.yml .* files/\.github/workflows/plain\.yml' \
+    '^lint_workflows\.sh \.github/workflows/checks\.yml .* files/\.github/actions/a/action\.yml$' \
+    '^prettier --check --ignore-unknown --no-error-on-unmatched-pattern .*README\.md' \
+    '^markdownlint-cli2 .*README\.md .*#local$' \
+    '^typos .*README\.md'
+  # no link reaches prettier, and no hidden path typos
+  t_not_in "$T/tools.log" ' .github/scripts/lint_workflows.sh'
+  if grep '^typos ' "$T/tools.log" | grep -qE '( |/)\.'; then t_fail "typos was handed a hidden path"; fi
+}
+
+test_fast_reads_the_changed_files_alone() {
+  t_git "$T/tree" add -A
+  t_git "$T/tree" commit -q -m fixture
+  : >"$T/tools.log"
+  t_run "$SCRIPTS/check.sh" --fast
+  t_rc 0
+  # nothing changed, so no tool runs
+  t_no_out "== shellcheck" "== prettier" "== typos"
+  t_file "$T/tools.log" ""
+  echo 'false' >"$T/tree/scripts/s.sh"
+  echo '# new' >"$T/tree/NEW.md"
+  t_run "$SCRIPTS/check.sh" --fast
+  t_rc 0
+  t_file "$T/tools.log" - <<'EOF'
+shellcheck -x scripts/s.sh
+shfmt -d scripts/s.sh
+prettier --check --ignore-unknown --no-error-on-unmatched-pattern scripts/s.sh NEW.md
+markdownlint-cli2 NEW.md #**/node_modules #.claude #local
+typos scripts/s.sh NEW.md
+EOF
+}
+
+test_fast_counts_from_the_upstream_branch() {
+  t_git "$T/tree" add -A
+  t_git "$T/tree" commit -q -m fixture
+  t_git "$T/tree" branch pushed
+  t_git "$T/tree" branch -q --set-upstream-to=pushed
+  echo 'false' >"$T/tree/scripts/s.sh"
+  t_git "$T/tree" commit -q -a -m unpushed
+  t_run "$SCRIPTS/check.sh" --fast
+  t_rc 0
+  t_in -x "$T/tools.log" 'shellcheck -x scripts/s.sh' 'typos scripts/s.sh'
+}
+
+test_fast_keeps_zizmor_offline_and_finds_the_venv() {
+  mkdir -p "$T/tree/local/venv/bin"
+  cat >"$T/tree/local/venv/bin/constricter" <<'EOF'
+#!/usr/bin/env bash
+echo "venv constricter $*" >>"$T/tools.log"
+EOF
+  chmod +x "$T/tree/local/venv/bin/constricter"
+  echo 'x = 1' >"$T/tree/scripts/p.py"
+  t_run env GH_TOKEN=t FAIL=shfmt "$SCRIPTS/check.sh" --fast
+  t_rc 1
+  t_out "::error title=shfmt::shfmt failed"
+  t_in -x "$T/tools.log" 'venv constricter scripts/p.py' \
+    'zizmor --config .github/zizmor.yml --offline .github/workflows files/.github'
+}
+
+test_an_unknown_argument_is_refused() {
+  t_run "$SCRIPTS/check.sh" --quick
+  t_rc 2
+  t_out "usage: check.sh [--fast]"
+  t_no_out "=="
 }
 
 t_main

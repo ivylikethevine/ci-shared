@@ -185,6 +185,11 @@ run from a temporary directory and not kept.
   `tools.txt` pins on `PATH`, `npm ci --prefix .github` once, and
   `requirements-dev.txt` in a virtual environment whose `bin/` is on `PATH`:
   `python3 -m venv local/venv && local/venv/bin/pip install --require-hashes --no-deps -r requirements-dev.txt`.
+  `scripts/check.sh --fast` runs the linters and formatters alone, each over
+  the files it reads among those changed since the last push, in seconds: it
+  takes the tools on `PATH` at whatever version, with `local/venv/bin` ahead
+  of them, and leaves the pins, the audits, gitleaks, REUSE and the generated
+  files' and templates' checks to the full run.
 - `scripts/canary.sh` runs the tests of each target that reads shared files
   against this tree's `files/`: a `repos/<name>.toml` with
   `canary = ["<command>", "<argument>", ...]` is cloned at its sync branch
