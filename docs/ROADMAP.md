@@ -449,6 +449,11 @@ Evaluated, not decided: nothing here is on the order of work until it is taken u
 - The shared rulesets require no approving review, so the owner merges their
   own pull requests; Scorecard's Branch-Protection scores that 3/10
   ([README](../README.md), "The rulesets").
+- The sync keeps the Git data API and its SSH signing key. GitHub's
+  `createCommitOnBranch` mutation would sign the sync commit itself, but its
+  file additions carry no mode: every file lands as 100644 and an existing
+  file's bit cannot change, while the synced scripts that workflows run by path
+  are 100755. The mutation suits a single non-executable file only.
 
 ## Done
 
