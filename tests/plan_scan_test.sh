@@ -2,7 +2,8 @@
 # files/.claude/plan-scan on a fixture repo: each category is found, allowed
 # values and a plan-allow line are not, a repo directly under a root is named
 # and its own folders are not, the repo's own allow list excuses names
-# and no pattern, the hook blocks a plan, a rule, a rule draft and a file the
+# and no pattern, a repo three levels down names the repos that share its
+# folder, the hook blocks a plan, a rule, a rule draft and a file the
 # repo's .claude/plan-scan.paths lists and passes everything else, a full scan
 # covers the same set, --promote moves only a clean draft, a project copy the
 # project's settings run takes over from an installed one and checks its
@@ -109,6 +110,23 @@ test_the_repo_allow_list_excuses_names_only() {
   t_run bash "$SCAN" "$plan"
   t_no_out ": frobnicator" ": other-repo"
   t_out "fixture.md:2: email: dev@company.io"
+}
+
+test_a_repo_names_the_repos_that_share_its_folder() {
+  fixture
+  local api="$T/roots/grp/client/client-api"
+  mkdir -p "$api/docs/plans" "$T/roots/grp/client/web-front/.git" "$T/roots/grp/next-repo/.git"
+  printf '%s\n' web-front >>"$T/data/denylist"
+  printf '%s\n' 'See web-front, client-api and next-repo.' >"$api/docs/plans/api.md"
+  t_run bash "$SCAN" "$api/docs/plans/api.md"
+  t_rc 1
+  t_out "api.md:1: folder name: next-repo"
+  t_no_out ": web-front" ": client-api"
+  # one level nearer the root, the repos beside it are other owners'
+  printf '%s\n' 'See web-front and next-repo.' >"$repo/docs/plans/web.md"
+  t_run bash "$SCAN" "$repo/docs/plans/web.md"
+  t_out "web.md:1: folder name: web-front" "web.md:1: denylisted name: web-front" \
+    "web.md:1: folder name: next-repo"
 }
 
 test_the_hook_covers_plans_rules_and_listed_files() {
