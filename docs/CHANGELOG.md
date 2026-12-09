@@ -4,6 +4,18 @@ What changed in this repository and the files it ships, newest first. A
 [roadmap](ROADMAP.md) item moves here when it is done, with what it left in
 force; nothing checks this file.
 
+## 2026-12-09
+
+### `plan-scan` lets the repositories of one folder name each other (_batch_)
+
+- Under each of `roots`, a folder two levels down groups one owner's
+  repositories, and the scan blocked each one's name in the others' files: as
+  a folder name and, where the denylist holds it, as a denylisted name. In a
+  file of a repository three levels down it now skips the names of the git
+  repositories that share its folder. A repository one level nearer the root
+  gets no such pass, since the repositories beside it are other owners'.
+  `tests/plan_scan_test.sh` has the case.
+
 ## 2026-11-29
 
 ### Every pin behind its release moved (_batch_)
