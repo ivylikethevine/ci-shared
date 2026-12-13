@@ -33,11 +33,21 @@ jobs:
     permissions:
       contents: read
     steps:
-      # audit: no write token here, and block leaves the job open until its limit
-      # on a westus2 runner (docs/ROADMAP.md, item 10)
+      # block: the checkout, the pinned tools' release downloads, the npm
+      # registry, PyPI, the cache service, and the API zizmor's online audits
+      # read.
       - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
-          egress-policy: audit
+          egress-policy: block
+          allowed-endpoints: >
+            github.com:443
+            api.github.com:443
+            results-receiver.actions.githubusercontent.com:443
+            release-assets.githubusercontent.com:443
+            objects.githubusercontent.com:443
+            registry.npmjs.org:443
+            pypi.org:443
+            files.pythonhosted.org:443
 
       # the whole history, which gitleaks scans
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -82,7 +92,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      # audit, as above: a target's suites reach hosts this job does not list
+      # audit: a target's suites reach hosts this job does not list
       - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
           egress-policy: audit
@@ -102,10 +112,18 @@ jobs:
     permissions:
       contents: read
     steps:
-      # audit, as above
+      # block: the checkout, the pinned tools' release downloads, RubyGems'
+      # index for bashcov, and PyPI.
       - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
-          egress-policy: audit
+          egress-policy: block
+          allowed-endpoints: >
+            github.com:443
+            release-assets.githubusercontent.com:443
+            objects.githubusercontent.com:443
+            index.rubygems.org:443
+            pypi.org:443
+            files.pythonhosted.org:443
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -10,51 +10,64 @@ finished item moves to [CHANGELOG.md](CHANGELOG.md).
 
 ## Where it stands
 
-As of 2026-12-02, branch `dev`, level with `main`. Run dates are UTC.
+As of 2026-12-13, branch `dev`, with the changes below uncommitted on it. Run
+dates are UTC.
 
-- Everything through the 2026-11-29 pin bump (pull request 49) is on `main`,
-  and the 2026-12-01 `Sync` run found every target in line with `files/`.
-  say-hi's own workflows still pin harden-runner v2.22.4 beside the shared
-  v2.23.0 (its `tool-versions` report, 2026-11-30); the other targets' own
-  pins were not read.
-- Items 19 and 20's rulesets are live in every repository: a local
-  `scripts/rulesets.sh diff` on 2026-12-02 finds none that differs, with the
-  Actions and immutable-release settings hidden from its token. The scheduled
-  `Sync` runs of 2026-11-24 and 12-01 failed on them, and issue 48 stays open
-  until a scheduled run passes.
-- Pull request 51 (zizmor 1.33.1, rg 16.0.0, coverage 7.17.5) merged to `main`
-  on 2026-12-03 with every check passed, `plan_scan_test` on rg 16.0.0
-  included. `dev` does not have it yet, and its `Sync` run (47030502210) was
-  still opening the targets' pull requests when this was written.
-- 10a still waits: none of the six `Sync` runs from 2026-11-21 to 12-01
-  carried the `dns experiment` notice, the last of them on a westus2 runner.
-  The targets' `CodeQL (actions)` runs were not read.
-- Item 11 has no answer, and no sync pull request will give one as the
-  workflow stands: sharerr-rs's 180 touched only shared CI files and still ran
-  `CodeQL (rust)`.
-- Item 14's scanner is in every target. Its lint step passed on a hosted
-  runner in python-constricter (CI run 47062382864, 2026-12-03); in say-hi,
-  homebrew-tap, sharerr-rs and instadroid it is committed on `dev` and not
-  pushed, so no CI run has shown it there.
-- Not run this session: `tests/run.sh` and `scripts/check.sh`.
-- Open question: items 15 and 22 bind outside contributors' agents, which is
-  the owner's call.
+- Everything through pull requests 53 and 54 (2026-12-09: the pin bump,
+  `plan-scan`'s pass for the repositories of one folder, the filelock lock) is
+  on `main`, and its sync pull requests are merged in all five targets.
+- Of that day's two `Sync` runs, 48392243853 failed at say-hi with
+  `invalid character 'u' looking for beginning of value`, after its drift line
+  and before any pull request; 48392578929, a minute later, passed. The cause
+  was not read.
+- Issue 48 closed on 2026-12-08, when a scheduled `Sync` run (47981618513)
+  passed, its ruleset comparison included. `scripts/rulesets.sh diff` was not
+  rerun this session.
+- Issue 50 is open: the 2026-12-09 `tool-versions` report lists seven pins
+  behind (trivy 0.77.0, typos 1.53.0, shfmt 3.15.0, checkbashisms 2.26.16,
+  cargo-semver-checks 0.52.0, terraform 1.17.3, `actions/setup-node` v7.2.0).
+  harden-runner v2.24.0 (2026-12-02) was not yet offered in it. No
+  `tool-bumps` pull request is open.
+- Not done: the targets' own workflows still pin harden-runner v2.22.4 beside
+  the shared v2.23.0, in 30 files (say-hi 11, sharerr-rs 6, instadroid 6,
+  python-constricter 5, homebrew-tap 2; the local checkouts, 2026-12-13). It
+  is what the 2026-11-29 bump left ([CHANGELOG](CHANGELOG.md)).
+- Item 10 is closed in the tree, without the proof 10a asked for: no runner on
+  the experiment appeared in 16 `Sync` runs and 215 `CodeQL (actions)` jobs
+  since 2026-11-12, so the `dns-experiment` step and its lint exemption are
+  gone and the five `audit` jobs are back on `block`
+  ([CHANGELOG](CHANGELOG.md)). No hosted run has shown the restored allow
+  lists yet: `checks.yml`'s two show on this change's pull request,
+  `release-note.yml`'s on each target's sync pull request, and
+  `bump-tools.yml`'s and `pages.yml`'s only after the merge.
+- Item 3 is done here and in say-hi, sharerr-rs, instadroid and
+  python-constricter, each uncommitted on `dev`; the targets reach `main`
+  first (item 3).
+- Item 11 is answered: a skipped `CodeQL (rust)` holds the merge. sharerr-rs
+  pull request 188, the test, is closed unmerged and its branch gone.
+- Item 14 is closed: the scan passed on a hosted runner in all five targets
+  ([CHANGELOG](CHANGELOG.md), 2026-12-10).
+- Verified on the uncommitted tree, 2026-12-13: `tests/run.sh` (21 suites
+  pass); `tests/coverage.sh` at 100% of every script and of the Python (634
+  statements, 234 branches); `scripts/canary.sh`, where say-hi's seven suites
+  pass (288 cases) on its `main` with `files/` written in, the one target
+  with a canary; and `scripts/check.sh`, every check but `pins`, which fails
+  on this machine's yq 4.54.1, typos 1.53.0 and unversioned gitleaks build.
+  Not run: the targets' own checks.
+- Open questions: items 15 and 22 bind outside contributors' agents, which is
+  the owner's call, as is item 11's choice between keeping the run and
+  finding another way.
 
 ## Order of work
 
 Ranked by value for size. Items are numbered through the file; a letter marks
 one step of an item. S, M and L are sizes.
 
-- Item 14, the `plan-scan` step in each target's lint job (S): passed in
-  python-constricter's CI, and waiting on the other four targets' first CI
-  run with it.
-- 10a, a passing `Sync` or `CodeQL (actions)` run that carries the
-  `dns experiment` notice; then 10b, the `dns-experiment` step's removal and
-  its five `audit` jobs back to `block` (M).
-- Item 11's check, which needs a pull request where `CodeQL (rust)` skips
+- Item 3, what is left of it: the targets' merges, then this repository's
   (S).
-- Item 3, `rerun-timeouts.yml`, after 10b (S); 3a lapses with it.
-- Item 2, `block` for the remaining Linux `audit` jobs, after 10b (M).
+- Item 2, `block` for the remaining Linux `audit` jobs (M), once the restored
+  allow lists have run green.
+- Item 11, the owner's choice (S).
 
 On hold: items 4 and 6 (an actionlint release), 7 (jactionlint's release
 history), 12 (shfmt's `ignore` on a single file), and 15 and 22 (the owner's
@@ -74,8 +87,9 @@ decision). Later: items 8 and 13.
   2, `new-builds.yml`), homebrew-tap 3 (`ci.yml` 2, `drift.yml`) and say-hi's
   `ci.yml` 1; in `files/`, `advisories.yml` and `image-scan.yml`'s published-image
   job. Counted 2026-11-16.
-- **Blocked by item 10:** a Linux job on `block` is exposed to the DNS
-  experiment until 10a's proof; the macOS and Windows agents were not.
+- **No longer blocked:** the DNS experiment's workaround is gone
+  ([CHANGELOG](CHANGELOG.md), 2026-12-13), and the five jobs it had moved to
+  `audit` are back on `block`.
 - **How:** `scripts/egress_baseline.sh <owner/repo> <workflow> 10 ubuntu` per
   workflow, as for the macOS and Windows round, one session per repository,
   say-hi first. It reads StepSecurity's public run API, so it answers for
@@ -84,173 +98,42 @@ decision). Later: items 8 and 13.
   shared `codeql.yml`'s language jobs (extraction may resolve dependencies from
   the package index), instadroid's `cflite.yml` (OSS-Fuzz's images), sharerr-rs's
   `docker-image.yml` (a self-hosted runner label has no agent), say-hi's WSL job
-  (hangs under `block`) and `release.yml`'s `brew` (runs only on a tag).
+  (hangs under `block`), `release.yml`'s `brew` (runs only on a tag), and
+  here `checks.yml`'s `Canary` (a target's suites reach hosts it does not
+  list).
 
 #### 3. Drop `rerun-timeouts.yml` (_batch_, S)
 
-- **What:** a shared workflow that works around runner behaviour rather than
-  fixing anything in a target: it retries a run whose job hit a time limit,
-  where the rule in every target is to fix a slow job in code. It also reruns
-  item 10's stuck jobs and the `dns-experiment` refusal, so it goes once item
-  10 closes and that step is gone. `cancel-closed-pr.yml`, its pair in this
-  item, is gone from `files/` and every target.
-- **How:** remove it from `files/` and `repos/_base.toml`, each target's
-  `[templates."rerun-timeouts.yml"]` table, `scripts/own_files.sh`'s row and
-  this repository's own copy; update `tests/lib.sh`,
-  `tests/own_files_test.sh`, `tests/check_test.sh`, README's workflow list and
-  USAGE.md. The sync never deletes a file, so each target deletes its copy by
-  hand in the batch, and say-hi's CONTRIBUTING.md drops its line.
-- **Verified:** the 2026-11-09 rescan found no job the lowered limits killed
-  while doing its work; every retried job but one was item 10's stuck kind, and
-  that one was a hung Docker Hub pull ([CHANGELOG](CHANGELOG.md), 2026-10-30).
-- **3a, verify the rerun while it stays:** after the first automatic rerun of a
-  `CI` run on `main`, that the workflows chained off `CI` fired from attempt 2,
-  since a rerun started by `GITHUB_TOKEN` may not emit `workflow_run`. It
-  lapses if this item lands first.
+- **Done in the tree (2026-12-13), not yet on `main`:** it is out of `files/`,
+  `repos/`, `scripts/own_files.sh` and this repository's own workflows, and
+  say-hi, sharerr-rs, instadroid and python-constricter have deleted their
+  copies on `dev` ([CHANGELOG](CHANGELOG.md)).
+- **Left, after the sync:** say-hi's `test_every_job_starts_with_harden_runner`
+  drops its pass for a `dns-experiment` first step, which its shared copies
+  keep until then.
+- **Order:** every target's deletion reaches its `main` before this
+  repository's change does. The sync never deletes a file, and a copy still
+  there starts with the `dns-experiment` step, which rule 6 of the
+  `lint_workflows.sh` the sync brings no longer allows, so that target's sync
+  pull request fails its lint.
 
 ### Known issues
-
-#### 10. harden-runner `block` drops allowed hosts on some westus2 runners (M)
-
-- **What:** GitHub runs an experiment on some westus2 hosted runners that adds
-  its own DNS resolver (`egress-dns-resolver.service`, on `127.0.0.100:53`).
-  On those runners harden-runner's Community-tier agent sees the DNS queries
-  but not the answers, so it never maps an allowed host to its IP and
-  drops the connection. Here it fails `checks.yml` at zizmor's
-  `known-vulnerable-actions` audit: `api.github.com` resolves to
-  `20.29.134.x`, the connection is dropped, and zizmor reports
-  `error sending request for url (https://api.github.com/advisories?...)`.
-  Seen on `ubuntu-26.04` image `20261012.163.1` (runs 39797240128 and
-  39828192413); any repository with a `block` job is exposed.
-- **Also at `actions/download-artifact`:** python-constricter's own
-  `build.yml` lost a `Compiled wheel` job to it twice, a second after
-  harden-runner engaged, both on westus2: the step fails with
-  `ECONNREFUSED` from `ListArtifacts`, and the post step shows a GitHub IP
-  (`140.82.11x.22:443`) dropped with an empty `domain:`. Seen on
-  `ubuntu-24.04-arm` (run 40057157703, 2026-10-24) and on `ubuntu-26.04`
-  image `20261012.163.1` (run 40216058251 attempt 2, 2026-10-25). The second
-  job stayed `in_progress` after its post steps ended, so the run never
-  completed and took `gh run cancel` before `gh run rerun --failed`. A retry
-  of the download step there would ride it out.
-- **Jobs that time out without doing the work:** `scripts/retried_timeouts.py`
-  found 139 jobs from 2026-08-01 to 2026-11-09 that hit a time limit and passed
-  within two retries, nearly all from 2026-10-21 on `ubuntu-26.04`. Most never
-  ran to their limit: they ended their `Complete job` step yet stayed open, or
-  recorded no finished step. A larger limit does not help them, nor a smaller
-  one: `rerun-timeouts.yml`'s 5-minute job stayed open 10. This issue is the
-  cause wherever a log remains. Not done: reporting the jobs that finished yet
-  stayed open to GitHub. A move back to `ubuntu-24.04` no longer tests
-  anything: the measurement below separates `block` from `audit` on the one
-  image.
-- **Measured, 2026-10-24 to 10-31,** with a one-off script over the runner region
-  in each job's log, across sharerr-rs, instadroid, homebrew-tap and saffron. Of
-  the 10 jobs that hit a limit, the 9 whose logs remain all ran `block` on
-  westus2; a sample of 400 passing jobs held no `block` job on westus2, 20
-  `audit` jobs on westus2, and 77 `block` jobs elsewhere. In one stuck job's post step, the runner's own
-  connection (`Runner.Worker`) is dropped too, which is why a job stays open after
-  its last step.
-- **Upstream:** harden-runner v2.22.3 (2026-10-27) fixes "unexpected blocking
-  of allowed connections caused by GitHub's DNS resolver and outbound proxy
-  experiment on GitHub-hosted Linux runners". v2.22.4 (2026-11-06) enables that
-  workaround by default when its feature flags cannot be fetched, which
-  suggests v2.22.3 gates it on a flag fetched at start; it cleared the cooldown
-  on 2026-11-13 and was still the newest release on 2026-11-16, when it went
-  into `files/`, this repository's own workflows and every target's own
-  (`scripts/bump_pins.sh`). v2.23.0 followed on 2026-11-29 and is on `main`
-  here and in the shared files of all five targets.
-  [actions/runner-images#14925](https://github.com/actions/runner-images/issues/14925)
-  was closed as completed on 2026-11-06, with no comment from GitHub on the
-  DNS-observation part.
-  [step-security/harden-runner#705](https://github.com/step-security/harden-runner/issues/705)
-  covers the earlier port conflict on `127.0.0.1:53`, fixed.
-- **Until then:** jobs with no write token run `audit` (`release-note.yml`,
-  `pages.yml`'s build, and here `checks.yml`'s two jobs and `bump-tools.yml`'s
-  read-only one). Jobs that keep `block` start with a `dns-experiment` step
-  that refuses the runner when `egress-dns-resolver.service` is active, before the
-  agent engages, so they fail in seconds; `rerun-timeouts.yml` reruns that failure.
-  `sync.yml`'s `sync` and the shared `codeql.yml`'s `CodeQL (actions)` are the
-  exceptions (10a).
-  `scorecard.yml` has no such step, since its publish check restricts the job's
-  steps, so it can still stick. No refusal, notice or stuck `block` job has been
-  seen since the step went in. A stopgap
-  not taken: retry zizmor with `--offline` when its online audit cannot reach
-  GitHub (skips `known-vulnerable-actions` on that run).
-- **Recognize it:** `Region: westus2` in the job's set-up log, and in
-  harden-runner's post step every `endpoint called` line has an empty
-  `domain:`, with `ip address dropped` for an allowed host's IP.
-- **10a, prove the fix:** the `dns-experiment` step refuses an experiment runner
-  before harden-runner engages, so no run can show harden-runner's fix while it
-  is there. Two jobs report such a runner with a `dns experiment` notice instead
-  of refusing it, and keep `block`: `sync.yml`'s `sync`, this repository's
-  alone, and the shared `codeql.yml`'s `CodeQL (actions)`, on `main` here and in
-  every target, which puts the question to every target's runs. A run of
-  either that carries the notice and passes under v2.22.4 or later is the proof. One
-  that carries it and stays open to its limit says the fix is not on; a
-  `CodeQL` run is then retried by `rerun-timeouts.yml`, a `Sync` run takes a
-  rerun by hand. None of the twelve `Sync` runs since its notice landed
-  (43281842399 on 2026-11-12, five from 2026-11-16 to 11-18, six from
-  2026-11-21 to 12-01) carried it; 46580517675, the last, ran on westus2
-  without the experiment's resolver.
-- **10b, remove the workaround:** once one passes, drop the step everywhere,
-  with its exemption in `lint_workflows.sh` rule 6, and move the five `audit`
-  jobs named above back to `block`. Item 2 follows.
 
 #### 11. Sync pull requests still run sharerr-rs's `CodeQL (rust)` (S)
 
 - **What:** 135 of its 682 runner minutes in the week measured, and 34% of its
   minutes were `ci-sync`'s. Its other Rust jobs and both Docker builds now skip
   a pull request that touches only shared CI files. This one is the shared
-  `codeql.yml`, whose header says a skipped category leaves code scanning
-  waiting on a result, and code scanning is in that repository's ruleset.
-- **Still runs:** 7m40s on sync pull request 153 (2026-11-02), where every other
-  Rust and Docker job skipped.
-- **Verify first:** whether a skipped `CodeQL (rust)` holds a sync pull request's
-  merge. Nothing local shows it, and no sync pull request answers while the
-  job always runs: 180 (2026-11-29; workflows, `tools.txt` and the npm
-  manifests) skipped `clippy + tests`, `msrv` and both Docker builds and ran
-  `CodeQL (rust)` 5m34s, as 153 did. 173, 175 and 177 touched other paths and
-  ran the Rust jobs; 168 and 169 not read. The answer takes a pull request
-  whose `CodeQL (rust)` is made to skip.
-
-### Safeguards to share
-
-Files and ruleset changes that keep an agent's or a contributor's work safe,
-written for these repositories rather than found by the census. Each is a kind
-of file any repository may carry, so it may start with a single target
-([README](../README.md), "Layout"). Every target is public, so none of these
-files names a person, a machine, a path outside the repository or another
-repository. Items 15 and 22 are on hold below; 16 to 21 and item 14's scanner
-are in the [CHANGELOG](CHANGELOG.md).
-
-#### 14. `plan-scan` in each target's lint job (_batch_, S)
-
-- **What:** `files/.claude/plan-scan` and an `rg` row in `tools.txt` are in
-  every target ([CHANGELOG](CHANGELOG.md), 2026-11-20); nothing runs the
-  scanner yet. say-hi commits one plan in `docs/plans/` and two agent rules
-  under `.claude/rules/`, its default scope; homebrew-tap has neither.
-- **Written (2026-12-02), on each target's `dev`:** say-hi's `quick lint`
-  and homebrew-tap's `lint` job as a step of their own, and in sharerr-rs and
-  instadroid as a `plan-scan` check of `scripts/check.sh`, which their quick
-  lint jobs call; homebrew-tap and instadroid install `rg` alone, having no
-  pinned `gitleaks` binary. python-constricter's is a step of its `Docs` job,
-  the one job that runs where only `docs/` changed, and its `tests/ci_local.py`
-  runs the same step with the developer's own lists. Run here with the same
-  allow file, the scan passes in all five; actionlint, `lint_workflows.sh` and
-  zizmor 1.33.1 offline are clean on the five workflows.
-- **Shown on a hosted runner:** python-constricter, whose `Docs` job passed
-  the scan with `rg` 16.0.0 and `gitleaks` 8.30.1 from `setup-tools` (CI run
-  47062382864, 2026-12-03).
-- **Left:** the same in the other four, a CI run that shows the scan passing
-  under the runner's own identity (its full name, hostname and kernel
-  release).
-- **How:** in each target's own lint job, `rg` (and `gitleaks` where the target
-  pins it) through `setup-tools`, then `.claude/plan-scan` with no arguments.
-  Set `PLAN_SCAN_DIR` to a directory whose `allow` file holds `runner`: on a
-  hosted runner the identity check reads the login `runner`, and a plan about
-  CI says the word.
-- **Not taken:** a default `plan-scan.paths` over `CLAUDE.md`, `README.md` and
-  `docs/*.md`, which fails every target on deliberate content (the CHANGELOG
-  has the counts). A target may list its own globs once those are clean.
+  `codeql.yml`, and code scanning is in that repository's ruleset.
+- **Still runs:** 7m40s on sync pull request 153 (2026-11-02) and 5m34s on 180
+  (2026-11-29), where every other Rust and Docker job skipped.
+- **Answered (2026-12-13):** a skipped `CodeQL (rust)` holds the merge. With
+  the job skipped and every required check green, sharerr-rs pull request 188
+  stayed blocked on code scanning, its `/language:rust` configuration "not
+  found" ([CHANGELOG](CHANGELOG.md)). So an `if:` on the job is no fix.
+- **Left:** the owner's call between keeping the run, about six minutes a sync
+  pull request, and finding a way to give code scanning a `/language:rust`
+  result without the analysis, which is not evaluated.
 
 ## On hold
 
@@ -265,8 +148,8 @@ are in the [CHANGELOG](CHANGELOG.md).
   rejects `$/` ("ref is missing"). Every repository's lint gate runs actionlint.
   [rhysd/actionlint#711](https://github.com/rhysd/actionlint/issues/711) and pull
   request 732 are open, but its last release is 2026-03-30 and its last commit
-  2026-04-19, so a fix may not come; 1.7.12 was still the newest on 2026-11-30
-  and #711 open on 2026-12-02. jactionlint accepts it but is not taken for now (item 7). Not
+  2026-04-19, so a fix may not come; 1.7.12 was still the newest and #711
+  open on 2026-12-13. jactionlint accepts it but is not taken for now (item 7). Not
   evaluated: the fork `kjanat/actionlint`, which says it is a drop-in CLI with
   `$/` and `ubuntu-26.04`, and a `paths` ignore in `.github/actionlint.yaml`
   for the two `$/` messages, as #711 suggests.
@@ -289,8 +172,9 @@ are in the [CHANGELOG](CHANGELOG.md).
   MIT-licensed fork of actionlint that accepts `uses: $/...`, which would
   unblock item 4. Not taken: the first release was 2026-10-05, it reached v2.3.0
   within three weeks with a major bump four days in, has kept shipping minors
-  since (v2.6.0 on 2026-11-12, v2.7.0 on 2026-11-28), and has one maintainer. Revisit once it has a
-  settled release history, or drop it if actionlint accepts `$/` first.
+  since (v2.6.0 on 2026-11-12, v2.7.0 on 2026-11-28, v2.7.1 on 2026-12-05),
+  and has one maintainer. Revisit once it has a settled release history, or
+  drop it if actionlint accepts `$/` first.
 - **Tried (v2.3.0, on a copy of the tree with every local `uses:` rewritten
   to `$/`):** `--profile=correctness` is clean where actionlint 1.7.12 fails
   every `$/` line; it reads a `$/` action's `action.yml`, so an unknown or
@@ -332,13 +216,21 @@ are in the [CHANGELOG](CHANGELOG.md).
   merged in homebrew-tap, sets `ignore = true` for `[docs/tapes/*.sh]`, so
   `shfmt -l` over its tree skips `fixtures.sh` and `brew style` alone owns that
   layout.
-- **Left:** shfmt 3.14.1, still the newest on 2026-11-30, honors `ignore` only
-  when it walks a directory (`shfmt -d <file>` still reformats it), so whatever
-  formats one file on save must also skip a file `shfmt -f <dir>` leaves out.
-  Until it does, apply `brew style --fix`'s diff by hand and do not reformat
-  afterwards.
+- **Left:** shfmt 3.14.1, the pin, honors `ignore` only when it walks a
+  directory (`shfmt -d <file>` still reformats it), so whatever formats one
+  file on save must also skip a file `shfmt -f <dir>` leaves out. Until it
+  does, apply `brew style --fix`'s diff by hand and do not reformat
+  afterwards. 3.15.0 (2026-12-01) is not pinned yet, and was not tried on a
+  single file.
 
 ### Safeguards to share, on hold
+
+Files and ruleset changes that keep an agent's or a contributor's work safe,
+written for these repositories rather than found by the census. Each is a kind
+of file any repository may carry, so it may start with a single target
+([README](../README.md), "Layout"). Every target is public, so none of these
+files names a person, a machine, a path outside the repository or another
+repository. Items 14 and 16 to 21 are in the [CHANGELOG](CHANGELOG.md).
 
 Both wait on the owner's decision: committed agent settings and conduct bind
 every contributor's agent, not only the owner's.
@@ -399,7 +291,7 @@ with a per-repository tail is a template, not a per-repository file.
 | `.hadolint.yaml`        | say-hi, sharerr-rs (34, 29) | instadroid's is 3 lines       | leave                                  |
 | `.tool-versions`        | 3 repos, 2 to 4 lines       | different tools               | leave                                  |
 | `docs/GOVERNANCE.md`    | 3 repos, 51 to 82 lines     | ratio 0.24 to 0.27            | leave, or template its policy sections |
-| `.claude/settings.json` | 3 repos                     | differ                        | leave: project settings                |
+| `.claude/settings.json` | 4 repos                     | differ                        | leave: project settings                |
 
 ### To consider
 
@@ -443,6 +335,10 @@ Evaluated, not decided: nothing here is on the order of work until it is taken u
   release history.
 - Item 8: a shared push ruleset is not worth it while one maintainer works the
   targets and `gitleaks` runs on every push.
+- Item 14: `plan-scan` gets no default `plan-scan.paths` over `CLAUDE.md`,
+  `README.md` and `docs/*.md`, which fails every target on deliberate content
+  ([CHANGELOG](CHANGELOG.md), 2026-11-20, has the counts). A target may list
+  its own globs once those are clean.
 - `bug_report.yml` and `feature_request.yml` stay per-repository, and so do
   `.prettierignore`, `.typos.toml` and `.hadolint.yaml`: they share a line or
   two, and a template would be mostly per-repository blocks.

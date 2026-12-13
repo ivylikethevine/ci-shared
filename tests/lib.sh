@@ -239,7 +239,7 @@ t_checkout() {
 # t_own_sources - stubs in tree/files/ for what scripts/own_files.sh copies
 t_own_sources() {
   local f
-  for f in codeql link-check rerun-timeouts scorecard tool-versions; do
+  for f in codeql link-check scorecard tool-versions; do
     echo 'on: push' | t_shared ".github/workflows/$f.yml"
   done
   echo 'version: 2' | t_shared .github/dependabot.yml
