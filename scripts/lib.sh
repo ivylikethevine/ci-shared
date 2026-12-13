@@ -34,10 +34,11 @@ ci_load_self() {
 }
 
 # ci_tmpdir - makes CI_TMP, the one directory a script keeps its temporary
-# files in, removed with them when the script exits
+# files in, removed with them when the script exits. -f: from a terminal rm
+# asks before each write-protected file, and a clone's packs are that.
 ci_tmpdir() {
   CI_TMP="$(mktemp -d "${TMPDIR:-/tmp}/ci-tmp.XXXXXX")"
-  trap 'case "$CI_TMP" in */ci-tmp.??????) rm -r "$CI_TMP" ;; esac' EXIT
+  trap 'case "$CI_TMP" in */ci-tmp.??????) rm -rf "$CI_TMP" ;; esac' EXIT
 }
 
 # ci_shared_paths - prints each path files/ holds, one per line, sorted

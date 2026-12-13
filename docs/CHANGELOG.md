@@ -4,6 +4,100 @@ What changed in this repository and the files it ships, newest first. A
 [roadmap](ROADMAP.md) item moves here when it is done, with what it left in
 force; nothing checks this file.
 
+## 2026-12-13
+
+### The DNS-experiment workaround removed (_batch_)
+
+- The `dns-experiment` step is gone from every job that had one, and its
+  exemption from `lint_workflows.sh` rule 6, which again asks for
+  harden-runner as every job's first step: the shared `codeql.yml`,
+  `pages.yml` and `tool-versions.yml`, this repository's `sync.yml` and
+  `bump-tools.yml`, sharerr-rs's `docker.yml`, and instadroid's `publish.yml`
+  and `prune-images.yml`.
+- The five jobs that ran `audit` for the experiment are back on `block`:
+  `release-note.yml`, `pages.yml`'s build, and here `checks.yml`'s `Checks`
+  and `Coverage` and `bump-tools.yml`'s `Apply the bumps`. Each allow list is
+  the one the job held before 2026-10-31, checked against
+  `scripts/egress_baseline.sh` over its last 10 green runs (`bump-tools.yml`
+  has 2 with data): every host seen is listed but `cafe.github.com`, which
+  `gh` reached once in sharerr-rs's pages build. `Coverage` trades kcov's
+  hosts for `index.rubygems.org`, which bashcov installs from. `checks.yml`'s
+  `Canary` stays `audit`: a target's suites reach hosts it does not list.
+- No run proved harden-runner's fix, since no runner on the experiment
+  appeared. From 2026-11-12 to 12-13 none of 16 `Sync` runs and none of 215
+  `CodeQL (actions)` jobs (every attempt, here and in say-hi, sharerr-rs,
+  instadroid and python-constricter) carried the `dns experiment` notice;
+  none stayed open to its limit under `block`, and of the 215, 213 passed and
+  2 were cancelled. They ran harden-runner v2.22.4 and later, which turns its
+  workaround on by default.
+  [actions/runner-images#14925](https://github.com/actions/runner-images/issues/14925)
+  closed as completed on 2026-11-06.
+- What it was: on some westus2 hosted runners GitHub's own DNS resolver
+  (`egress-dns-resolver.service`, on `127.0.0.100:53`) hid the answers from
+  harden-runner's agent, which then dropped an allowed host's connections and
+  the runner's own, so a `block` job failed or stayed open past its last
+  step. Of the 10 jobs that hit a limit from 2026-10-24 to 10-31, the 9 whose
+  logs remained all ran `block` on westus2. harden-runner v2.22.3
+  (2026-10-27) fixed it behind a flag, and v2.22.4 (2026-11-06) turned the
+  fix on by default.
+- Should it return: `Region: westus2` in the job's set-up log, an active
+  `egress-dns-resolver.service`, and in harden-runner's post step every
+  `endpoint called` line with an empty `domain:` and `ip address dropped` for
+  an allowed host's IP. Such a job stays open until its limit, and nothing
+  reruns it.
+
+### `rerun-timeouts.yml` dropped (_batch_)
+
+- Gone from `files/`, `repos/_base.toml`, each target's `[templates]` table,
+  `scripts/own_files.sh` and this repository's own workflows. It retried a run
+  whose job hit a time limit, where the rule in every target is to fix a slow
+  job in code, and what it still retried was the experiment's stuck jobs.
+  Whether a rerun it started fired the workflows chained off `CI` was never
+  checked, and no longer matters.
+- The sync never deletes a file, so say-hi, sharerr-rs, instadroid and
+  python-constricter delete their copies by hand, and reach `main` before
+  this change does (roadmap item 3).
+
+### A script run from a terminal no longer waits at its exit
+
+- `ci_tmpdir`'s exit trap removes its directory with `rm -rf`. With `rm -r`,
+  `scripts/canary.sh` run from a terminal stopped after its last line: `rm`
+  asked before each write-protected pack file of the clone it had made, and
+  the question went wherever the output was redirected. No suite shows it,
+  since a test's stdin is no terminal.
+
+### A skipped `CodeQL (rust)` holds a pull request's merge
+
+- sharerr-rs pull request 188, into `main`, skipped the job by its branch's
+  name. With every required check passed or skipped on a signed commit level
+  with `main`, the merge stayed blocked, the merge box naming code scanning:
+  the `CodeQL` results check was neutral, "1 configuration not found", for
+  `/language:rust`, which `main` holds. So the shared `codeql.yml`'s language
+  job cannot skip a sync pull request while the ruleset requires code scanning
+  results (roadmap item 11). actionlint refuses a constant `if: false`, which
+  the test's first commit tried.
+
+## 2026-12-10
+
+### `plan-scan` runs in each target's lint job (_batch_)
+
+- Each target's own lint job installs `rg` (and `gitleaks` where the target
+  pins it) through `setup-tools` and runs `.claude/plan-scan` over its
+  committed plans and agent rules. `PLAN_SCAN_DIR` names a directory whose
+  `allow` file holds `runner`: on a hosted runner the identity check reads the
+  login `runner`, and a plan about CI says the word.
+- say-hi's `quick lint` and homebrew-tap's `lint` run it as a step of their
+  own, sharerr-rs and instadroid as a `plan-scan` check of `scripts/check.sh`,
+  which their quick lint jobs call, and python-constricter as a step of its
+  `Docs` job, the one job that runs where only `docs/` changed; its
+  `tests/ci_local.py` runs the same step with the developer's own lists.
+  homebrew-tap and instadroid install `rg` alone, having no pinned `gitleaks`
+  binary, so the scan leaves secrets unchecked there.
+- Passed on a hosted runner in all five: python-constricter (CI run
+  47062382864, 2026-12-03), instadroid (48392899772) and homebrew-tap
+  (48393095874) on 2026-12-09, sharerr-rs (48637138067) and say-hi
+  (48662819836) on 2026-12-10.
+
 ## 2026-12-09
 
 ### `plan-scan` lets the repositories of one folder name each other (_batch_)
