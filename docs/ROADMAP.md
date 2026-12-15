@@ -10,9 +10,9 @@ finished item moves to [CHANGELOG.md](CHANGELOG.md).
 
 ## Where it stands
 
-As of 2026-12-15, branch `dev`, one commit ahead of `main`, which is at pull
-request 55's merge, with the shellcheck fix below uncommitted on it. Run dates
-are UTC.
+As of 2026-12-15, branch `dev`, three commits ahead of `main`, which is at pull
+request 55's merge, with the `checkbashisms` bump below uncommitted on it. Run
+dates are UTC.
 
 - Everything through pull request 55 (2026-12-13: the DNS-experiment
   workaround and `rerun-timeouts.yml` removed) is on `main`. Its push's `CI`
@@ -29,21 +29,17 @@ are UTC.
   `scripts/usage.sh --check` and `scripts/check.sh --fast`. Not run: the
   other suites, `tests/coverage.sh`, the full `scripts/check.sh` here, a
   sync into `dev`, and a `Bump tools` run.
-- Issue 50 is open, and pull request 56 holds its bumps since 2026-12-15:
-  fourteen pins, harden-runner v2.24.0 and shellcheck 0.12.0 among them, and
-  `checkbashisms` 2.26.18 left for a hand. The `Bump tools` run that opened it
-  (49460358996) failed, as a run does when a bump is left for a hand; its log
-  was not read. It goes into `dev` since its base was changed, with `dev`
-  merged into its branch.
-- On that pull request `Checks` failed (run 49627480120) at shellcheck alone,
-  every other check of `scripts/check.sh` and `Canary`, `Coverage`, `CodeQL`
-  and `Scorecard` passing: shellcheck 0.12.0 reports SC2337 at
-  `tests/check_test.sh`, a pipe into `grep -q` under pipefail. The line reads
-  its input from a process substitution in the tree, uncommitted, and
-  `tests/run.sh check` (22 tests) and `scripts/check.sh --fast` passed on it
-  that day. Not shown
-  against 0.12.0 here, where shellcheck is 0.11.0; the pull request's next run
-  is the proof.
+- Issue 50 is open, and pull request 56 into `dev` holds its bumps: fourteen
+  pins, harden-runner v2.24.0, shellcheck 0.12.0 and minisign 2.0.1 among
+  them. Its branch was rebuilt on `dev`'s head by `Bump tools` run
+  49648686494, which cleared a conflict with the OpenTofu row; every check
+  passed on that head (`51f6ddd`), `Coverage` at 100%, with no annotation.
+- That run, like 49460358996 before it, failed at "Fail on a bump left for a
+  hand": `checkbashisms` 2.26.18's `checkbashisms.pl` has the sha256 2.26.15's
+  has, which `scripts/apply_bumps.sh` refuses. The pin is moved by hand in the
+  tree, uncommitted, its sha256 read from the v2.26.18 tag's raw file on
+  salsa.debian.org. A trial merge (`git merge-tree`) with the bump branch
+  leaves that row and its neighbours clean.
 - shellcheck 0.12.0 over the targets, on 2026-12-15, by running it and
   0.11.0 the same way (`-x -S style`) over every tracked shell script of
   each checkout: say-hi 138 new findings (135 of SC2337, in 31 files under

@@ -163,8 +163,8 @@ osv-scanner|2.7.1|raw|https://github.com/google/osv-scanner/releases/download/v%
 # shared:if repo=say-hi
 shfmt|3.15.0|raw|https://github.com/mvdan/sh/releases/download/v%v/shfmt_v%v_linux_amd64|--version|github:mvdan/sh||f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41
 # 2.26.15 ships the same checkbashisms.pl as 2.26.12 (verified against the devscripts_2.26.15
-# source tarball), so the sha256 is unchanged across this bump.
-checkbashisms|2.26.15|raw|https://salsa.debian.org/debian/devscripts/-/raw/v%v/scripts/checkbashisms.pl|--version|gitlab:salsa.debian.org/debian%2Fdevscripts||7ffec5f4f3282d7551b7f1dd103d84ea6034bb1f177efdce2cebc60bfd72c088
+# source tarball), and 2.26.18's tag holds it unchanged, so the sha256 stays.
+checkbashisms|2.26.18|raw|https://salsa.debian.org/debian/devscripts/-/raw/v%v/scripts/checkbashisms.pl|--version|gitlab:salsa.debian.org/debian%2Fdevscripts||7ffec5f4f3282d7551b7f1dd103d84ea6034bb1f177efdce2cebc60bfd72c088
 nfpm|2.49.0|tar.gz|https://github.com/goreleaser/nfpm/releases/download/v%v/nfpm_%v_Linux_x86_64.tar.gz|--version|github:goreleaser/nfpm||2afaa5ffb5e3493402e31e7c67a5a1fb42133e3f66fc315ca0051934125561c7
 minisign|2.0.1|tar.gz|https://github.com/jedisct1/minisign/releases/download/%v/minisign-%v-linux.tar.gz|-v|github:jedisct1/minisign||a6e6f0eb5affcd13b730fcd04acc0537c9260ef03eee0b510af2c35255c4273d
 # Draws docs/USAGE.md's images from hi's own output (docs/tapes/usage.sh).
