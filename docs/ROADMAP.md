@@ -10,8 +10,9 @@ finished item moves to [CHANGELOG.md](CHANGELOG.md).
 
 ## Where it stands
 
-As of 2026-12-15, branch `dev`, level with `main` at pull request 55's merge
-but for the changes below, uncommitted on it. Run dates are UTC.
+As of 2026-12-15, branch `dev`, one commit ahead of `main`, which is at pull
+request 55's merge, with the shellcheck fix below uncommitted on it. Run dates
+are UTC.
 
 - Everything through pull request 55 (2026-12-13: the DNS-experiment
   workaround and `rerun-timeouts.yml` removed) is on `main`. Its push's `CI`
@@ -20,19 +21,39 @@ but for the changes below, uncommitted on it. Run dates are UTC.
   and none's `main` holds `rerun-timeouts.yml` or a workflow with a
   `dns-experiment` step, read from GitHub and from each checkout's last fetch
   on 2026-12-15.
-- In the tree since 2026-12-15, uncommitted ([CHANGELOG](CHANGELOG.md)): every
-  target's `sync_branch` is `dev`, and the tool-bump pull request goes into
-  this repository's `dev`, `bump-tools.yml` reading and writing `dev`'s tree.
-  That day no target's `dev` lacked a commit of its `main` (each checkout's
-  last fetch). Passed that day on this tree: `tests/run.sh bump_pr`
-  (7 tests), `scripts/usage.sh --check` and `scripts/check.sh --fast`. Not
-  run: the other suites, `tests/coverage.sh`, the full `scripts/check.sh`, `scripts/canary.sh`, which now clones
-  say-hi's `dev`, a sync into `dev`, and a `Bump tools` run.
-- Issue 50 is open, and pull request 56 holds its bumps since 2026-12-15, a
-  draft into `main` opened before that change: fourteen pins, harden-runner
-  v2.24.0 among them, and `checkbashisms` 2.26.18 left for a hand. The
-  `Bump tools` run that opened it (49460358996) failed, as a run does when a
-  bump is left for a hand; its log was not read.
+- On `dev` since 2026-12-15 ([CHANGELOG](CHANGELOG.md)): every target's
+  `sync_branch` is `dev`, and the tool-bump pull request goes into this
+  repository's `dev`, `bump-tools.yml` reading and writing `dev`'s tree. That
+  day no target's `dev` lacked a commit of its `main` (each checkout's last
+  fetch). Passed that day on that tree: `tests/run.sh bump_pr` (7 tests),
+  `scripts/usage.sh --check` and `scripts/check.sh --fast`. Not run: the
+  other suites, `tests/coverage.sh`, the full `scripts/check.sh` here, a
+  sync into `dev`, and a `Bump tools` run.
+- Issue 50 is open, and pull request 56 holds its bumps since 2026-12-15:
+  fourteen pins, harden-runner v2.24.0 and shellcheck 0.12.0 among them, and
+  `checkbashisms` 2.26.18 left for a hand. The `Bump tools` run that opened it
+  (49460358996) failed, as a run does when a bump is left for a hand; its log
+  was not read. It goes into `dev` since its base was changed, with `dev`
+  merged into its branch.
+- On that pull request `Checks` failed (run 49627480120) at shellcheck alone,
+  every other check of `scripts/check.sh` and `Canary`, `Coverage`, `CodeQL`
+  and `Scorecard` passing: shellcheck 0.12.0 reports SC2337 at
+  `tests/check_test.sh`, a pipe into `grep -q` under pipefail. The line reads
+  its input from a process substitution in the tree, uncommitted, and
+  `tests/run.sh check` (22 tests) and `scripts/check.sh --fast` passed on it
+  that day. Not shown
+  against 0.12.0 here, where shellcheck is 0.11.0; the pull request's next run
+  is the proof.
+- shellcheck 0.12.0 over the targets, on 2026-12-15, by running it and
+  0.11.0 the same way (`-x -S style`) over every tracked shell script of
+  each checkout: say-hi 138 new findings (135 of SC2337, in 31 files under
+  `tests/`, and 3 of SC2336, `cp -r`), instadroid 6 and sharerr-rs 2, all
+  SC2337, and none here, in homebrew-tap or in python-constricter. No other
+  new check fires, and each is a warning, so each of the three fails its
+  lint on it. Decided by the owner that day: the bump goes through, and
+  each of the three fixes its own before its sync pull request is marked
+  ready, as an item in its own roadmap. `compare.sh`, since deleted, ran
+  the two versions.
 - Of 2026-12-09's two `Sync` runs, 48392243853 failed at say-hi with
   `invalid character 'u' looking for beginning of value`, after its drift line
   and before any pull request; 48392578929, a minute later, passed. The cause

@@ -357,7 +357,8 @@ test_fast_reads_every_file_before_a_first_commit() {
     '^typos .*README\.md'
   # no link reaches prettier, and no hidden path typos
   t_not_in "$T/tools.log" ' .github/scripts/lint_workflows.sh'
-  if grep '^typos ' "$T/tools.log" | grep -qE '( |/)\.'; then t_fail "typos was handed a hidden path"; fi
+  # not a pipe: under pipefail a `grep -q` that stops early can fail its writer
+  if grep -qE '( |/)\.' < <(grep '^typos ' "$T/tools.log"); then t_fail "typos was handed a hidden path"; fi
 }
 
 test_fast_reads_the_changed_files_alone() {
