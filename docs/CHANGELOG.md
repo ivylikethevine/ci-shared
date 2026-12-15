@@ -4,6 +4,37 @@ What changed in this repository and the files it ships, newest first. A
 [roadmap](ROADMAP.md) item moves here when it is done, with what it left in
 force; nothing checks this file.
 
+## 2026-12-15
+
+### Sync pull requests go into each target's `dev`
+
+- Every `repos/<name>.toml` names `dev` as its `sync_branch`, where it named
+  `main`. A sync pull request reaches `main` with the target's next pull
+  request from `dev`, so `main` holds no change `dev` lacks and nobody merges
+  `main` back into `dev`.
+- What reads `main` alone (the scheduled workflows, the runs on a push to
+  `main`, Scorecard) sees a shared file once that pull request merges, not
+  when the sync pull request does.
+- In force already: every target's CI and the shared `codeql.yml` run on a
+  pull request into `dev`. `scripts/canary.sh` clones a target's `dev`.
+
+### Tool bumps go into this repository's `dev`
+
+- `scripts/bump_pr.sh` opens its pull request into `dev`. `bump-tools.yml`'s
+  first job reads `dev`'s pins, and its second writes the commit on `dev`'s
+  head from a second checkout, while the script that holds the App's token
+  stays `main`'s.
+- A bump reaches the targets once `dev` reaches `main`.
+
+### `rerun-timeouts.yml` is out of every target (_batch_)
+
+- Roadmap item 3 is closed: the file is gone from `main` here and in say-hi,
+  sharerr-rs, instadroid and python-constricter, and no target's `main` holds
+  a workflow with a `dns-experiment` step (each checkout's last fetch,
+  2026-12-15).
+- Left in say-hi: `test_every_job_starts_with_harden_runner` has dropped its
+  pass for that step on its `dev`, not yet on its `main`.
+
 ## 2026-12-13
 
 ### The DNS-experiment workaround removed (_batch_)

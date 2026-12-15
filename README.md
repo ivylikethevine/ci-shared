@@ -112,10 +112,12 @@ waits on the sync App's Checks and Commit statuses read. These and the token
 and protection checks keep one `sync-health` issue open until a weekly run
 passes.
 
-Sync pull requests go into each target's `main`, so its CI and CodeQL check
-them once, Scorecard's CI-Tests and SAST checks credit the synced commits, and
-the scheduled workflows run the new files as soon as they merge. Merge `main`
-back into `dev` after one merges; `dev` takes signed direct pushes.
+Sync pull requests go into each target's `dev`, where its other work lands,
+and reach `main` with the target's next pull request from `dev`, so `main`
+holds no change `dev` lacks and nothing is merged back. Each target's CI and
+CodeQL run on a pull request into `dev`. What reads `main` alone (the
+scheduled workflows, the runs on a push to `main`, Scorecard) sees the new
+files once that pull request merges.
 
 ## Roadmap
 
@@ -206,8 +208,8 @@ run from a temporary directory and not kept.
   release past the cooldown; `tool-versions.yml` runs it weekly and keeps a
   `tool-versions` issue open while one is behind. `bump-tools.yml` follows it
   weekly: `scripts/apply_bumps.sh` makes the edits with no secret in reach, and
-  `scripts/bump_pr.sh` writes them to one draft pull request on `tool-bumps`,
-  with a commit GitHub signs for the sync App. A bump it cannot make is listed in
+  `scripts/bump_pr.sh` writes them to one draft pull request from `tool-bumps`
+  into `dev`, with a commit GitHub signs for the sync App. A bump it cannot make is listed in
   that pull request's body and fails the run.
 - `tests/run.sh [SUITE...]` runs the suites (`T_ONLY=<regex>` picks tests
   within one); each builds its own fixture tree and points the scripts at it

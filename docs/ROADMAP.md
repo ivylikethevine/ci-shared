@@ -10,44 +10,51 @@ finished item moves to [CHANGELOG.md](CHANGELOG.md).
 
 ## Where it stands
 
-As of 2026-12-13, branch `dev`, with the changes below uncommitted on it. Run
-dates are UTC.
+As of 2026-12-15, branch `dev`, level with `main` at pull request 55's merge
+but for the changes below, uncommitted on it. Run dates are UTC.
 
-- Everything through pull requests 53 and 54 (2026-12-09: the pin bump,
-  `plan-scan`'s pass for the repositories of one folder, the filelock lock) is
-  on `main`, and its sync pull requests are merged in all five targets.
-- Of that day's two `Sync` runs, 48392243853 failed at say-hi with
+- Everything through pull request 55 (2026-12-13: the DNS-experiment
+  workaround and `rerun-timeouts.yml` removed) is on `main`. Its push's `CI`
+  and `Sync` runs passed (49157808214, 49157808190), and so did the weekly
+  `Sync` of 2026-12-15 (49531803035). No target has a sync pull request open,
+  and none's `main` holds `rerun-timeouts.yml` or a workflow with a
+  `dns-experiment` step, read from GitHub and from each checkout's last fetch
+  on 2026-12-15.
+- In the tree since 2026-12-15, uncommitted ([CHANGELOG](CHANGELOG.md)): every
+  target's `sync_branch` is `dev`, and the tool-bump pull request goes into
+  this repository's `dev`, `bump-tools.yml` reading and writing `dev`'s tree.
+  That day no target's `dev` lacked a commit of its `main` (each checkout's
+  last fetch). Passed that day on this tree: `tests/run.sh bump_pr`
+  (7 tests), `scripts/usage.sh --check` and `scripts/check.sh --fast`. Not
+  run: the other suites, `tests/coverage.sh`, the full `scripts/check.sh`, `scripts/canary.sh`, which now clones
+  say-hi's `dev`, a sync into `dev`, and a `Bump tools` run.
+- Issue 50 is open, and pull request 56 holds its bumps since 2026-12-15, a
+  draft into `main` opened before that change: fourteen pins, harden-runner
+  v2.24.0 among them, and `checkbashisms` 2.26.18 left for a hand. The
+  `Bump tools` run that opened it (49460358996) failed, as a run does when a
+  bump is left for a hand; its log was not read.
+- Of 2026-12-09's two `Sync` runs, 48392243853 failed at say-hi with
   `invalid character 'u' looking for beginning of value`, after its drift line
   and before any pull request; 48392578929, a minute later, passed. The cause
   was not read.
 - Issue 48 closed on 2026-12-08, when a scheduled `Sync` run (47981618513)
   passed, its ruleset comparison included. `scripts/rulesets.sh diff` was not
-  rerun this session.
-- Issue 50 is open: the 2026-12-09 `tool-versions` report lists seven pins
-  behind (trivy 0.77.0, typos 1.53.0, shfmt 3.15.0, checkbashisms 2.26.16,
-  cargo-semver-checks 0.52.0, terraform 1.17.3, `actions/setup-node` v7.2.0).
-  harden-runner v2.24.0 (2026-12-02) was not yet offered in it. No
-  `tool-bumps` pull request is open.
+  rerun since.
 - Not done: the targets' own workflows still pin harden-runner v2.22.4 beside
   the shared v2.23.0, in 30 files (say-hi 11, sharerr-rs 6, instadroid 6,
   python-constricter 5, homebrew-tap 2; the local checkouts, 2026-12-13). It
   is what the 2026-11-29 bump left ([CHANGELOG](CHANGELOG.md)).
-- Item 10 is closed in the tree, without the proof 10a asked for: no runner on
+- Item 10 is closed, without the proof 10a asked for: no runner on
   the experiment appeared in 16 `Sync` runs and 215 `CodeQL (actions)` jobs
   since 2026-11-12, so the `dns-experiment` step and its lint exemption are
   gone and the five `audit` jobs are back on `block`
-  ([CHANGELOG](CHANGELOG.md)). No hosted run has shown the restored allow
-  lists yet: `checks.yml`'s two show on this change's pull request,
-  `release-note.yml`'s on each target's sync pull request, and
-  `bump-tools.yml`'s and `pages.yml`'s only after the merge.
-- Item 3 is done here and in say-hi, sharerr-rs, instadroid and
-  python-constricter, each uncommitted on `dev`; the targets reach `main`
-  first (item 3).
+  ([CHANGELOG](CHANGELOG.md)). Of the restored allow lists, `checks.yml`'s
+  two ran green on pull request 55's push (49157808214);
+  `release-note.yml`'s, `bump-tools.yml`'s and `pages.yml`'s were not read.
 - Item 11 is answered: a skipped `CodeQL (rust)` holds the merge. sharerr-rs
   pull request 188, the test, is closed unmerged and its branch gone.
-- Item 14 is closed: the scan passed on a hosted runner in all five targets
-  ([CHANGELOG](CHANGELOG.md), 2026-12-10).
-- Verified on the uncommitted tree, 2026-12-13: `tests/run.sh` (21 suites
+- Verified on 2026-12-13, on the tree that became pull request 55:
+  `tests/run.sh` (21 suites
   pass); `tests/coverage.sh` at 100% of every script and of the Python (634
   statements, 234 branches); `scripts/canary.sh`, where say-hi's seven suites
   pass (288 cases) on its `main` with `files/` written in, the one target
@@ -63,8 +70,10 @@ dates are UTC.
 Ranked by value for size. Items are numbered through the file; a letter marks
 one step of an item. S, M and L are sizes.
 
-- Item 3, what is left of it: the targets' merges, then this repository's
-  (S).
+- The changes of 2026-12-15 to `main`, in this order, so that one round of
+  sync pull requests carries them and the bumps into each target's `dev`:
+  this change onto `dev`, pull request 56 into `dev` once its base is changed
+  there, then `dev` into `main` (S, the owner's).
 - Item 2, `block` for the remaining Linux `audit` jobs (M), once the restored
   allow lists have run green.
 - Item 11, the owner's choice (S).
@@ -101,21 +110,6 @@ decision). Later: items 8 and 13.
   (hangs under `block`), `release.yml`'s `brew` (runs only on a tag), and
   here `checks.yml`'s `Canary` (a target's suites reach hosts it does not
   list).
-
-#### 3. Drop `rerun-timeouts.yml` (_batch_, S)
-
-- **Done in the tree (2026-12-13), not yet on `main`:** it is out of `files/`,
-  `repos/`, `scripts/own_files.sh` and this repository's own workflows, and
-  say-hi, sharerr-rs, instadroid and python-constricter have deleted their
-  copies on `dev` ([CHANGELOG](CHANGELOG.md)).
-- **Left, after the sync:** say-hi's `test_every_job_starts_with_harden_runner`
-  drops its pass for a `dns-experiment` first step, which its shared copies
-  keep until then.
-- **Order:** every target's deletion reaches its `main` before this
-  repository's change does. The sync never deletes a file, and a copy still
-  there starts with the `dns-experiment` step, which rule 6 of the
-  `lint_workflows.sh` the sync brings no longer allows, so that target's sync
-  pull request fails its lint.
 
 ### Known issues
 
