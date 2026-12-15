@@ -10,46 +10,31 @@ finished item moves to [CHANGELOG.md](CHANGELOG.md).
 
 ## Where it stands
 
-As of 2026-12-15, branch `dev`, three commits ahead of `main`, which is at pull
-request 55's merge, with the `checkbashisms` bump below uncommitted on it. Run
-dates are UTC.
+As of 2026-12-15, branches `dev` and `main` level, at pull request 57's merge.
+Run dates are UTC.
 
-- Everything through pull request 55 (2026-12-13: the DNS-experiment
-  workaround and `rerun-timeouts.yml` removed) is on `main`. Its push's `CI`
-  and `Sync` runs passed (49157808214, 49157808190), and so did the weekly
-  `Sync` of 2026-12-15 (49531803035). No target has a sync pull request open,
-  and none's `main` holds `rerun-timeouts.yml` or a workflow with a
-  `dns-experiment` step, read from GitHub and from each checkout's last fetch
-  on 2026-12-15.
-- On `dev` since 2026-12-15 ([CHANGELOG](CHANGELOG.md)): every target's
-  `sync_branch` is `dev`, and the tool-bump pull request goes into this
-  repository's `dev`, `bump-tools.yml` reading and writing `dev`'s tree. That
-  day no target's `dev` lacked a commit of its `main` (each checkout's last
-  fetch). Passed that day on that tree: `tests/run.sh bump_pr` (7 tests),
-  `scripts/usage.sh --check` and `scripts/check.sh --fast`. Not run: the
-  other suites, `tests/coverage.sh`, the full `scripts/check.sh` here, a
-  sync into `dev`, and a `Bump tools` run.
-- Issue 50 is open, and pull request 56 into `dev` holds its bumps: fourteen
-  pins, harden-runner v2.24.0, shellcheck 0.12.0 and minisign 2.0.1 among
-  them. Its branch was rebuilt on `dev`'s head by `Bump tools` run
-  49648686494, which cleared a conflict with the OpenTofu row; every check
-  passed on that head (`51f6ddd`), `Coverage` at 100%, with no annotation.
-- That run, like 49460358996 before it, failed at "Fail on a bump left for a
-  hand": `checkbashisms` 2.26.18's `checkbashisms.pl` has the sha256 2.26.15's
-  has, which `scripts/apply_bumps.sh` refuses. The pin is moved by hand in the
-  tree, uncommitted, its sha256 read from the v2.26.18 tag's raw file on
-  salsa.debian.org. A trial merge (`git merge-tree`) with the bump branch
-  leaves that row and its neighbours clean.
-- shellcheck 0.12.0 over the targets, on 2026-12-15, by running it and
-  0.11.0 the same way (`-x -S style`) over every tracked shell script of
-  each checkout: say-hi 138 new findings (135 of SC2337, in 31 files under
-  `tests/`, and 3 of SC2336, `cp -r`), instadroid 6 and sharerr-rs 2, all
-  SC2337, and none here, in homebrew-tap or in python-constricter. No other
-  new check fires, and each is a warning, so each of the three fails its
-  lint on it. Decided by the owner that day: the bump goes through, and
-  each of the three fixes its own before its sync pull request is marked
-  ready, as an item in its own roadmap. `compare.sh`, since deleted, ran
-  the two versions.
+- Everything through pull request 57 (2026-12-15) is on `main`: every
+  target's `sync_branch` is `dev`, the tool-bump pull request goes into this
+  repository's `dev` ([CHANGELOG](CHANGELOG.md)), and pull request 56's
+  fourteen bumps are in, harden-runner v2.24.0, shellcheck 0.12.0 and
+  minisign 2.0.1 among them. Its push's `CI`, `Sync` and `CodeQL` runs passed
+  (49650796390, 49650796333, 49650796276), and no issue is open.
+- That push's sync pull requests merged into each of the five targets' `dev`
+  the same day, the first sync into `dev`, and each target's `dev` into its
+  `main`, whose runs passed. No target has a sync pull request open (read
+  from GitHub that day).
+- Not run on this machine on the tree that reached `main`: the full
+  `tests/run.sh`, `tests/coverage.sh`, `scripts/canary.sh` and the full
+  `scripts/check.sh`. Passed on it before the bumps: `tests/run.sh bump_pr`
+  and `check`, `scripts/usage.sh --check` and `scripts/check.sh --fast`.
+- `Bump tools` fails at "Fail on a bump left for a hand" when a release's
+  file has the sha256 of the pinned one, as `checkbashisms` 2.26.18's
+  `checkbashisms.pl` had 2.26.15's: `scripts/apply_bumps.sh` refuses it, and
+  the pin was moved by hand, its sha256 read from the tag's raw file on
+  salsa.debian.org.
+- shellcheck 0.12.0's new checks (SC2337, a pipe into `grep -q`, and SC2336,
+  `cp -r`) fired in say-hi, instadroid and sharerr-rs and nowhere else; each
+  fixed its own before its sync pull request merged.
 - Of 2026-12-09's two `Sync` runs, 48392243853 failed at say-hi with
   `invalid character 'u' looking for beginning of value`, after its drift line
   and before any pull request; 48392578929, a minute later, passed. The cause
@@ -58,8 +43,8 @@ dates are UTC.
   passed, its ruleset comparison included. `scripts/rulesets.sh diff` was not
   rerun since.
 - Not done: the targets' own workflows still pin harden-runner v2.22.4 beside
-  the shared v2.23.0, in 30 files (say-hi 11, sharerr-rs 6, instadroid 6,
-  python-constricter 5, homebrew-tap 2; the local checkouts, 2026-12-13). It
+  the shared v2.24.0, in 30 files (say-hi 11, sharerr-rs 6, instadroid 6,
+  python-constricter 5, homebrew-tap 2; the local checkouts, 2026-12-15). It
   is what the 2026-11-29 bump left ([CHANGELOG](CHANGELOG.md)).
 - Item 10 is closed, without the proof 10a asked for: no runner on
   the experiment appeared in 16 `Sync` runs and 215 `CodeQL (actions)` jobs
@@ -87,10 +72,6 @@ dates are UTC.
 Ranked by value for size. Items are numbered through the file; a letter marks
 one step of an item. S, M and L are sizes.
 
-- The changes of 2026-12-15 to `main`, in this order, so that one round of
-  sync pull requests carries them and the bumps into each target's `dev`:
-  this change onto `dev`, pull request 56 into `dev` once its base is changed
-  there, then `dev` into `main` (S, the owner's).
 - Item 2, `block` for the remaining Linux `audit` jobs (M), once the restored
   allow lists have run green.
 - Item 11, the owner's choice (S).
