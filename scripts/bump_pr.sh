@@ -3,9 +3,11 @@
 #
 #   GH_TOKEN=<token> GITHUB_REPOSITORY=<owner/name> scripts/bump_pr.sh <patch> <body file>
 #
-# Applies the patch to this checkout and writes it through the Git data API: one
-# commit on HEAD, on branch `tool-bumps` (force-moved each run), and one pull
-# request from it into main, opened as a draft and updated in place while open.
+# Applies the patch to the checkout CI_SHARED_DIR names, else this one, and
+# writes it through the Git data API: one commit on that checkout's HEAD, on
+# branch `tool-bumps` (force-moved each run), and one pull request from it into
+# `dev`, where this repository's other work lands, opened as a draft and
+# updated in place while open. bump-tools.yml gives it a checkout of `dev`.
 # The commit names no author, so GitHub signs it for the App whose token writes
 # it; one GitHub does not verify fails before the branch moves. An empty patch
 # writes nothing. The token needs Contents, Pull requests and Workflows write.
@@ -23,6 +25,7 @@ slug=$GITHUB_REPOSITORY
 cd "$CI_SHARED_DIR"
 
 BRANCH=tool-bumps
+BASE=dev
 TITLE='[CI-SYNC] Bump pinned tools'
 
 if [ ! -s "$patch" ]; then
@@ -48,11 +51,11 @@ got="$(jq -n --arg m "$TITLE" --arg t "$tree" --arg p "$head" '{message: $m, tre
 ci_check_verified "$got"
 ci_move_branch "$slug" "$BRANCH" "${got%% *}"
 
-number="$(ci_open_pr "$slug" "$BRANCH" main .number)"
+number="$(ci_open_pr "$slug" "$BRANCH" "$BASE" .number)"
 if [ -n "$number" ]; then
   gh api -X PATCH "repos/$slug/pulls/$number" -f body="$body" >/dev/null
   echo "updated pull request #$number"
 else
-  number="$(gh api "repos/$slug/pulls" -f title="$TITLE" -f head="$BRANCH" -f base=main -f body="$body" -F draft=true --jq .number)"
+  number="$(gh api "repos/$slug/pulls" -f title="$TITLE" -f head="$BRANCH" -f base="$BASE" -f body="$body" -F draft=true --jq .number)"
   echo "opened pull request #$number"
 fi
