@@ -8,7 +8,10 @@
 # covers the same set, --promote moves only a clean draft, a project copy the
 # project's settings run takes over from an installed one and checks its
 # recorded sha256, gitleaks' findings are
-# redacted, and the scan runs under bash 3.2 in a container. Needs rg (with
+# redacted, a folder named home or root is a path finding in an absolute path
+# only, a search rg could not make and a gitleaks that fails or leaves no
+# report it can read each end the scan with 2, and the scan runs under bash
+# 3.2 in a container. Needs rg (with
 # PCRE2), jq and git; gitleaks and the container check run where available.
 # shellcheck disable=SC2329 # t_main calls the test_* functions by name
 # shellcheck source=./lib.sh
@@ -218,6 +221,72 @@ test_gitleaks_findings_are_redacted() {
   t_rc 1
   t_out "secret.md:1: secret (gitleaks): github-pat"
   t_no_out ghp_
+}
+
+test_a_named_folder_is_a_path_finding_in_an_absolute_path_only() {
+  fixture
+  printf '%s\n' 'The module is infra/root/main.tf, beside views/home/Index.tsx.' \
+    'Art in assets/media/logo.png, output in build/tmp/claude-out/x.' \
+    'Tools in vendor/opt/homebrew/bin and third/nix/store/z.' >"$repo/docs/plans/rel.md"
+  t_run bash "$SCAN" "$repo/docs/plans/rel.md"
+  t_rc 0
+  printf '%s\n' 'cc -I/home/someone/include with key=/Users/someone/key' \
+    'C:\Users\someone\notes.txt' 'out=/tmp/claude-1000/x on /mnt/data/y' >"$repo/docs/plans/abs.md"
+  t_run bash "$SCAN" "$repo/docs/plans/abs.md"
+  t_rc 1
+  t_out "abs.md:1: home path: /home/someone/include" "abs.md:1: home path: /Users/someone/key" \
+    'abs.md:2: home path: C:\Users\someone\notes.txt' \
+    "abs.md:3: temp path: /tmp/claude-1000/x" "abs.md:3: mounted volume path: /mnt/data/y"
+}
+
+# a search rg could not make is no pass: a copy with a pattern that does not
+# compile exits 2 over a clean plan
+test_a_search_that_fails_ends_the_scan() {
+  fixture
+  sed 's|{abs}(?:/home/|{abs}(?:(/home/|' "$SCAN" >"$T/broken-scan"
+  if cmp -s "$SCAN" "$T/broken-scan"; then t_fail "the pattern to break is gone from the scan"; fi
+  t_run bash "$T/broken-scan" "$clean"
+  t_rc 2
+  t_out "the scan did not run"
+}
+
+# fake_gitleaks MODE - a gitleaks that exits 1 (fails), writes no report
+# (silent), writes one that is not JSON (garbled) or writes an empty one
+# (clean) to the path after -r
+fake_gitleaks() {
+  {
+    printf '#!/usr/bin/env bash\nmode=%s\n' "$1"
+    cat <<'EOF'
+report=
+while [ $# -gt 0 ]; do
+  [ "$1" = -r ] && report=$2
+  shift
+done
+case $mode in
+fails)
+  echo 'unknown flag: --no-banner' >&2
+  exit 1
+  ;;
+garbled) echo 'not a report' >"$report" ;;
+clean) echo '[]' >"$report" ;;
+esac
+exit 0
+EOF
+  } | t_fake gitleaks
+}
+
+test_a_gitleaks_that_did_not_look_ends_the_scan() {
+  fixture
+  local mode
+  for mode in fails silent garbled; do
+    fake_gitleaks "$mode"
+    t_run bash "$SCAN" "$clean"
+    t_rc 2
+    t_out "secrets were not checked"
+  done
+  fake_gitleaks clean
+  t_run bash "$SCAN" "$clean"
+  t_rc 0
 }
 
 # under CI the image pull is skipped: a network fetch per run for one check
