@@ -6,6 +6,22 @@ force; nothing checks this file.
 
 ## 2026-12-15
 
+### `plan-scan` fails closed and narrows its path rules (_batch_)
+
+- A search `rg` could not make (a pattern that does not compile, a file it
+  cannot read) ends the scan with exit 2 and the reason, and so does a
+  `gitleaks` that fails, writes no report or writes one that is not JSON.
+  Each passed before, with at most an error on stderr. A target's lint job
+  that runs the scan now fails where either tool does; `gitleaks` missing is
+  still a note and a skip.
+- A home, temp, mounted volume or tool prefix path is a finding as an
+  absolute path, reported from the named folder on. A folder named `root`,
+  `home`, `media` or the like inside a relative path (`infra/root/main.tf`)
+  is none. A Windows home path counts with single backslashes as with
+  doubled.
+- `tests/plan_scan_test.sh` has a case for each. The file is byte for byte
+  the copy kept elsewhere again.
+
 ### Sync pull requests go into each target's `dev`
 
 - Every `repos/<name>.toml` names `dev` as its `sync_branch`, where it named
