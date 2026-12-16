@@ -105,14 +105,26 @@ test_a_tool_that_cannot_be_hashed_stays_and_the_rest_land() {
   t_rc 1
 }
 
-test_a_tool_whose_hash_did_not_change_stays() {
+test_a_tool_whose_hash_did_not_change_stays_when_its_url_has_no_version() {
+  fixture
+  printf 'keep|1.0|raw|https://x/keep|--version|github:o/keep||%s\n' "$(sha_of same)" |
+    t_shared .github/actions/setup-tool/tools.txt
+  printf 'tool|keep|1.0|1.1||\n' >"$T/fixes"
+  t_run env SAME=1 "$SCRIPTS/apply_bumps.sh" "$T/fixes"
+  t_rc 1
+  t_in "$T/tree/files/.github/actions/setup-tool/tools.txt" 'keep|1.0|'
+}
+
+test_a_tool_whose_hash_did_not_change_moves_alone_when_its_url_has_the_version() {
   fixture
   printf 'one|1.0|raw|https://x/%%v/one|--version|github:o/one||%s\n' "$(sha_of same)" |
     t_shared .github/actions/setup-tool/tools.txt
   printf 'tool|one|1.0|1.1||\n' >"$T/fixes"
   t_run env SAME=1 "$SCRIPTS/apply_bumps.sh" "$T/fixes"
-  t_rc 1
-  t_in "$T/tree/files/.github/actions/setup-tool/tools.txt" 'one|1.0|'
+  t_rc 0
+  t_out '- `one` 1.0 to 1.1'
+  t_in -x "$T/tree/files/.github/actions/setup-tool/tools.txt" \
+    "one|1.1|raw|https://x/%v/one|--version|github:o/one||$(sha_of same)"
 }
 
 test_an_action_moves_at_its_pin_everywhere() {

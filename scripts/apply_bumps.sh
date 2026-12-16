@@ -50,7 +50,9 @@ asset_sha() {
 }
 
 # bump_tool <name> <pin> <due> - its tools.txt row: the pin, and the sha256
-# column as the row spells it. An unchanged hash is the header's red flag. The
+# column as the row spells it. An unchanged hash refuses the bump when the url
+# has no %v, the header's red flag; with %v it was fetched at the new tag, so
+# the pin moves alone (devscripts ships an unchanged checkbashisms.pl). The
 # mise file's entry for the tool, keyed by its name or a backend path ending in
 # it, takes the pin too; a tool it does not list leaves it as it is.
 bump_tool() {
@@ -69,7 +71,7 @@ bump_tool() {
     ;;
   *) new="$(asset_sha "$url" "$due" "")" || return 1 ;;
   esac
-  [ "$new" != "$sha" ] || return 1
+  [ "$new" != "$sha" ] || [[ $url == *%v* ]] || return 1
   rewrite "$TOOLS" awk -F'|' -v OFS='|' -v t="$name" -v pin="$due" -v sha="$new" \
     '$1 == t { $2 = pin; $8 = sha } { print }' || return 1
   [ ! -f "$MISE" ] || rewrite "$MISE" awk -v t="$name" -v pin="$due" '
