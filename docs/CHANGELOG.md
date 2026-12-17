@@ -4,6 +4,27 @@ What changed in this repository and the files it ships, newest first. A
 [roadmap](ROADMAP.md) item moves here when it is done, with what it left in
 force; nothing checks this file.
 
+## 2026-12-16
+
+### A bump whose release file is unchanged lands
+
+- Roadmap item 24 is closed: `scripts/apply_bumps.sh` moves a tool's pin
+  alone when the new release's file has the pinned sha256 and the row's url
+  names the version (`%v`), so the file was fetched at the new tag. devscripts
+  releases with `checkbashisms.pl` unchanged no longer fail `Bump tools` at
+  "Fail on a bump left for a hand".
+- A url without `%v` still refuses an unchanged hash, the `tools.txt`
+  header's red flag: the old file fetched again. The header says both.
+- `tests/apply_bumps_test.sh` has a case for each.
+
+### The targets' own harden-runner pins at v2.24.0 (_batch_)
+
+- Roadmap item 23 is closed: every workflow of a target's own pins
+  harden-runner `a0aec960f8e7f7f2a0335a089fb53d28a4bedeab` (v2.24.0, the tag's
+  commit upstream), as `files/` does, in place of v2.22.4: 30 files, say-hi
+  11, sharerr-rs 6, instadroid 6, python-constricter 5, homebrew-tap 2. No
+  file in a target names v2.22.4 since.
+
 ## 2026-12-15
 
 ### `plan-scan` fails closed and narrows its path rules (_batch_)

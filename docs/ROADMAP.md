@@ -10,61 +10,23 @@ finished item moves to [CHANGELOG.md](CHANGELOG.md).
 
 ## Where it stands
 
-As of 2026-12-15, branches `dev` and `main` level, at pull request 57's merge.
-Run dates are UTC.
-
-- Everything through pull request 57 (2026-12-15) is on `main`: every
-  target's `sync_branch` is `dev`, the tool-bump pull request goes into this
-  repository's `dev` ([CHANGELOG](CHANGELOG.md)), and pull request 56's
-  fourteen bumps are in, harden-runner v2.24.0, shellcheck 0.12.0 and
-  minisign 2.0.1 among them. Its push's `CI`, `Sync` and `CodeQL` runs passed
-  (49650796390, 49650796333, 49650796276), and no issue is open.
-- That push's sync pull requests merged into each of the five targets' `dev`
-  the same day, the first sync into `dev`, and each target's `dev` into its
-  `main`, whose runs passed. No target has a sync pull request open (read
-  from GitHub that day).
-- Not run on this machine on the tree that reached `main`: the full
-  `tests/run.sh`, `tests/coverage.sh`, `scripts/canary.sh` and the full
-  `scripts/check.sh`. Passed on it before the bumps: `tests/run.sh bump_pr`
-  and `check`, `scripts/usage.sh --check` and `scripts/check.sh --fast`.
-- `Bump tools` fails at "Fail on a bump left for a hand" when a release's
-  file has the sha256 of the pinned one, as `checkbashisms` 2.26.18's
-  `checkbashisms.pl` had 2.26.15's: `scripts/apply_bumps.sh` refuses it, and
-  the pin was moved by hand, its sha256 read from the tag's raw file on
-  salsa.debian.org.
-- shellcheck 0.12.0's new checks (SC2337, a pipe into `grep -q`, and SC2336,
-  `cp -r`) fired in say-hi, instadroid and sharerr-rs and nowhere else; each
-  fixed its own before its sync pull request merged.
-- Of 2026-12-09's two `Sync` runs, 48392243853 failed at say-hi with
-  `invalid character 'u' looking for beginning of value`, after its drift line
-  and before any pull request; 48392578929, a minute later, passed. The cause
+- **Verified**, on the current tree: `tests/run.sh` (21 suites pass, the
+  bash 3.2 case skipped without podman or docker), and `shellcheck -x` and
+  `shfmt -d` over `scripts/apply_bumps.sh` and its suite. On the tree before
+  the last tool bumps: `tests/coverage.sh` at 100% of every script and of the
+  Python (634 statements, 234 branches); `scripts/canary.sh`, where say-hi's
+  seven suites pass (288 cases), the one target with a canary; and
+  `scripts/check.sh`, every check but `pins`, which fails on this machine's yq
+  4.54.1, typos 1.53.0 and unversioned gitleaks build.
+- **Not run or not done:** `tests/coverage.sh`, `scripts/canary.sh` and the
+  full `scripts/check.sh` on the current tree; the
+  targets' own checks; `scripts/rulesets.sh diff` since the scheduled `Sync`
+  run's ruleset comparison last passed. One `Sync` run failed at say-hi
+  with `invalid character 'u' looking for beginning of value`, after its
+  drift line and before any pull request, and passed on the rerun; the cause
   was not read.
-- Issue 48 closed on 2026-12-08, when a scheduled `Sync` run (47981618513)
-  passed, its ruleset comparison included. `scripts/rulesets.sh diff` was not
-  rerun since.
-- Not done: the targets' own workflows still pin harden-runner v2.22.4 beside
-  the shared v2.24.0, in 30 files (say-hi 11, sharerr-rs 6, instadroid 6,
-  python-constricter 5, homebrew-tap 2; the local checkouts, 2026-12-15). It
-  is what the 2026-11-29 bump left ([CHANGELOG](CHANGELOG.md)).
-- Item 10 is closed, without the proof 10a asked for: no runner on
-  the experiment appeared in 16 `Sync` runs and 215 `CodeQL (actions)` jobs
-  since 2026-11-12, so the `dns-experiment` step and its lint exemption are
-  gone and the five `audit` jobs are back on `block`
-  ([CHANGELOG](CHANGELOG.md)). Of the restored allow lists, `checks.yml`'s
-  two ran green on pull request 55's push (49157808214);
-  `release-note.yml`'s, `bump-tools.yml`'s and `pages.yml`'s were not read.
-- Item 11 is answered: a skipped `CodeQL (rust)` holds the merge. sharerr-rs
-  pull request 188, the test, is closed unmerged and its branch gone.
-- Verified on 2026-12-13, on the tree that became pull request 55:
-  `tests/run.sh` (21 suites
-  pass); `tests/coverage.sh` at 100% of every script and of the Python (634
-  statements, 234 branches); `scripts/canary.sh`, where say-hi's seven suites
-  pass (288 cases) on its `main` with `files/` written in, the one target
-  with a canary; and `scripts/check.sh`, every check but `pins`, which fails
-  on this machine's yq 4.54.1, typos 1.53.0 and unversioned gitleaks build.
-  Not run: the targets' own checks.
-- Open questions: items 15 and 22 bind outside contributors' agents, which is
-  the owner's call, as is item 11's choice between keeping the run and
+- **Open questions:** items 15 and 22 bind outside contributors' agents, which
+  is the owner's call, as is item 11's choice between keeping the run and
   finding another way.
 
 ## Order of work
@@ -72,8 +34,7 @@ Run dates are UTC.
 Ranked by value for size. Items are numbered through the file; a letter marks
 one step of an item. S, M and L are sizes.
 
-- Item 2, `block` for the remaining Linux `audit` jobs (M), once the restored
-  allow lists have run green.
+- Item 2, `block` for the remaining Linux `audit` jobs (M).
 - Item 11, the owner's choice (S).
 
 On hold: items 4 and 6 (an actionlint release), 7 (jactionlint's release
@@ -86,17 +47,23 @@ decision). Later: items 8 and 13.
 
 #### 2. `block` for the remaining Linux `audit` jobs (_batch_, M)
 
-- **What:** the macOS and Windows jobs moved to `block` on 2026-11-16
+- **What:** the macOS and Windows jobs are on `block`
   ([CHANGELOG](CHANGELOG.md)). Most `audit` jobs left are Linux jobs that
   never had an allow list: in the targets' own workflows, sharerr-rs 16
   (`ci.yml` 9, `integration.yml` 3, `docker.yml` 2, `prepare.yml`,
   `coverage.yml`), instadroid 13 (`ci.yml` 7, `publish.yml` 3, `coverage.yml`
   2, `new-builds.yml`), homebrew-tap 3 (`ci.yml` 2, `drift.yml`) and say-hi's
   `ci.yml` 1; in `files/`, `advisories.yml` and `image-scan.yml`'s published-image
-  job. Counted 2026-11-16.
+  job. Counted at the macOS and Windows round, not since.
 - **No longer blocked:** the DNS experiment's workaround is gone
-  ([CHANGELOG](CHANGELOG.md), 2026-12-13), and the five jobs it had moved to
-  `audit` are back on `block`.
+  ([CHANGELOG](CHANGELOG.md)), and the five jobs it had moved to `audit` are
+  back on `block`, and each restored allow list has run under it:
+  `checks.yml`'s two and `release-note.yml` (in say-hi, sharerr-rs,
+  instadroid and python-constricter) green, `pages.yml`'s build green in
+  sharerr-rs and instadroid, and `bump-tools.yml`'s `Apply the bumps` through
+  every step that reaches the network, failing after them only at the
+  unchanged-hash check since relaxed ([CHANGELOG](CHANGELOG.md)). One `pages.yml` deploy failed with GitHub Pages held at
+  `syncing_files`, its status calls to `api.github.com` answered throughout.
 - **How:** `scripts/egress_baseline.sh <owner/repo> <workflow> 10 ubuntu` per
   workflow, as for the macOS and Windows round, one session per repository,
   say-hi first. It reads StepSecurity's public run API, so it answers for
@@ -117,10 +84,10 @@ decision). Later: items 8 and 13.
   minutes were `ci-sync`'s. Its other Rust jobs and both Docker builds now skip
   a pull request that touches only shared CI files. This one is the shared
   `codeql.yml`, and code scanning is in that repository's ruleset.
-- **Still runs:** 7m40s on sync pull request 153 (2026-11-02) and 5m34s on 180
-  (2026-11-29), where every other Rust and Docker job skipped.
-- **Answered (2026-12-13):** a skipped `CodeQL (rust)` holds the merge. With
-  the job skipped and every required check green, sharerr-rs pull request 188
+- **Still runs:** 7m40s and 5m34s on two sync pull requests, where every
+  other Rust and Docker job skipped.
+- **Answered:** a skipped `CodeQL (rust)` holds the merge. With the job
+  skipped and every required check green, a test pull request in sharerr-rs
   stayed blocked on code scanning, its `/language:rust` configuration "not
   found" ([CHANGELOG](CHANGELOG.md)). So an `if:` on the job is no fix.
 - **Left:** the owner's call between keeping the run, about six minutes a sync
@@ -140,8 +107,8 @@ decision). Later: items 8 and 13.
   rejects `$/` ("ref is missing"). Every repository's lint gate runs actionlint.
   [rhysd/actionlint#711](https://github.com/rhysd/actionlint/issues/711) and pull
   request 732 are open, but its last release is 2026-03-30 and its last commit
-  2026-04-19, so a fix may not come; 1.7.12 was still the newest and #711
-  open on 2026-12-13. jactionlint accepts it but is not taken for now (item 7). Not
+  2026-04-19, so a fix may not come; 1.7.12 is still the newest and #711
+  open. jactionlint accepts it but is not taken for now (item 7). Not
   evaluated: the fork `kjanat/actionlint`, which says it is a drop-in CLI with
   `$/` and `ubuntu-26.04`, and a `paths` ignore in `.github/actionlint.yaml`
   for the two `$/` messages, as #711 suggests.
@@ -164,8 +131,8 @@ decision). Later: items 8 and 13.
   MIT-licensed fork of actionlint that accepts `uses: $/...`, which would
   unblock item 4. Not taken: the first release was 2026-10-05, it reached v2.3.0
   within three weeks with a major bump four days in, has kept shipping minors
-  since (v2.6.0 on 2026-11-12, v2.7.0 on 2026-11-28, v2.7.1 on 2026-12-05),
-  and has one maintainer. Revisit once it has a settled release history, or
+  since (v2.6.0 on 2026-11-12, v2.7.0 on 2026-11-28, v2.7.1 on 2026-12-05,
+  v2.7.2 on 2026-12-13), and has one maintainer. Revisit once it has a settled release history, or
   drop it if actionlint accepts `$/` first.
 - **Tried (v2.3.0, on a copy of the tree with every local `uses:` rewritten
   to `$/`):** `--profile=correctness` is clean where actionlint 1.7.12 fails
@@ -192,7 +159,7 @@ decision). Later: items 8 and 13.
   - sharerr-rs's required check `workflow lint (zizmor + actionlint)` is
     renamed in its ruleset by hand if the job name changes.
 - **Not evaluated:** it claims a rule for every zizmor 1.30.1 audit (zizmor is
-  pinned at 1.31.1 since), which could later replace zizmor as well.
+  pinned at 1.33.1 since), which could later replace zizmor as well.
 
 ### Known issues, on hold
 
@@ -202,18 +169,22 @@ decision). Later: items 8 and 13.
   every `*.sh` in the tap, which wants `then` and `do` on their own line and
   `case` items indented. Plain shfmt with the shared `.editorconfig` (an
   editor's format-on-save, a format-on-write hook) rewrites both back, so
-  `docs/tapes/fixtures.sh` fails `brew style` after any such save. No
-  EditorConfig key gives Homebrew's `do` placement.
+  `docs/tapes/fixtures.sh` fails `brew style` after any such save. shfmt
+  3.15.0 adds `block_next_line` (`{`, `then` and `do` on their own lines),
+  which with `switch_case_indent` gives Homebrew's layout outright.
 - **Done:** a `shared:if repo=homebrew-tap` block in `files/.editorconfig`,
   merged in homebrew-tap, sets `ignore = true` for `[docs/tapes/*.sh]`, so
   `shfmt -l` over its tree skips `fixtures.sh` and `brew style` alone owns that
   layout.
-- **Left:** shfmt 3.14.1, the pin, honors `ignore` only when it walks a
-  directory (`shfmt -d <file>` still reformats it), so whatever formats one
-  file on save must also skip a file `shfmt -f <dir>` leaves out. Until it
-  does, apply `brew style --fix`'s diff by hand and do not reformat
-  afterwards. 3.15.0 (2026-12-01) is not pinned yet, and was not tried on a
-  single file.
+- **Tried (shfmt 3.15.0, `shfmt -d` over two copies of `fixtures.sh`):** the
+  copy under `ignore = true` still gets the full diff, as on 3.14.1, so
+  `ignore` still holds only when shfmt walks a directory. The copy under
+  `block_next_line = true` and `switch_case_indent = true` gets none.
+- **Left:** in `files/.editorconfig`'s homebrew-tap block, replace
+  `ignore = true` with those two keys and its comment with why, so any
+  shfmt 3.15.0 or later formats `docs/tapes/*.sh` as `brew style` does. An
+  older shfmt on save still rewrites it. Only `fixtures.sh` was tried, which
+  has no `if`, so `then` is unchecked.
 
 ### Safeguards to share, on hold
 
@@ -319,7 +290,7 @@ Evaluated, not decided: nothing here is on the order of work until it is taken u
 
 ## Decisions
 
-- 2026-11-17: a file joins `files/` with a single target when it is a kind of
+- A file joins `files/` with a single target when it is a kind of
   file any repository may carry, such as a common config or an agent rule, and
   holds nothing that could only ever apply to one repository.
 - Item 2: the jobs listed under its "Stay `audit` by decision" stay `audit`.
