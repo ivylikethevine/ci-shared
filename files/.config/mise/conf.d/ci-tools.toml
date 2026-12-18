@@ -46,7 +46,9 @@ shfmt = "latest"
 "aqua:taiki-e/cargo-llvm-cov" = "latest"
 cargo-deny = "latest"
 "github:obi1kenobi/cargo-semver-checks" = "latest"
-"github:sourcefrog/cargo-mutants" = "latest"
+# Linux builds alone: without `os`, an offline relock asks the network for its
+# macos-arm64 entry, which does not exist
+"github:sourcefrog/cargo-mutants" = { version = "latest", os = ["linux"] }
 opentofu = "latest"
 yq = "latest"
 # shared:endif

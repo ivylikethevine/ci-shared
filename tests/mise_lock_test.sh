@@ -23,7 +23,9 @@ trusted=no
 } >>"$T/mise.log"
 [ "$1" = lock ] || exit 3
 if [ -n "${MISE_FAIL:-}" ]; then
-  echo "mise broke"
+  echo "mise ERROR mise broke"
+  echo "mise ERROR Version: 1.0"
+  echo "mise ERROR Run with --verbose or MISE_VERBOSE=1 for more information"
   exit 1
 fi
 frag=.config/mise/conf.d/ci-tools.toml lock=.config/mise/mise.lock have=/dev/null
@@ -241,8 +243,10 @@ test_check_names_mise_failing() {
   t_run "$SCRIPTS/mise_lock.sh"
   t_run env MISE_FAIL=1 "$SCRIPTS/mise_lock.sh" --check
   t_rc 3
-  t_out "files/$LOCK: mise could not lock the fragment offline: mise broke" \
-    'a: mise could not cut the lock down offline: mise broke'
+  # the reason, not mise's footer
+  t_out "files/$LOCK: mise could not lock the fragment offline: mise ERROR mise broke" \
+    'a: mise could not cut the lock down offline: mise ERROR mise broke'
+  t_no_out 'Run with --verbose'
 }
 
 t_main

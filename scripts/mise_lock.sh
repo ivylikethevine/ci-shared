@@ -51,9 +51,15 @@ strip() {
 mise_in() {
   local dir=$1
   shift
-  (cd "$dir" && MISE_GLOBAL_CONFIG_FILE="$dir/.none.toml" MISE_TRUSTED_CONFIG_PATHS="$dir" \
+  (cd "$dir" && NO_COLOR=1 MISE_GLOBAL_CONFIG_FILE="$dir/.none.toml" MISE_TRUSTED_CONFIG_PATHS="$dir" \
     MISE_LOCKFILE=1 MISE_LOCKFILE_PLATFORMS="$PLATFORMS" MISE_MINIMUM_RELEASE_AGE="$COOLDOWN" \
     mise "$@")
+}
+
+# why <log> - the last line of mise's log that says something: not its
+# "Run with --verbose" or version footer
+why() {
+  grep -v -E 'Run with --verbose|ERROR Version:' "$1" | tail -n 1
 }
 
 # tree <dir> <fragment> <lock> - a project at <dir> holding the two files
@@ -147,7 +153,7 @@ report() {
 strip "$src_lock" >"$CI_TMP/stripped"
 tree "$CI_TMP/full" "$src_fragment" "$CI_TMP/stripped"
 if ! MISE_OFFLINE=1 mise_in "$CI_TMP/full" lock >"$CI_TMP/full.log" 2>&1; then
-  report "files/$LOCK: mise could not lock the fragment offline: $(tail -n 1 "$CI_TMP/full.log")"
+  report "files/$LOCK: mise could not lock the fragment offline: $(why "$CI_TMP/full.log")"
 elif ! cmp -s "$CI_TMP/stripped" "$CI_TMP/full/$LOCK"; then
   report "files/$LOCK does not cover files/$FRAGMENT: run scripts/mise_lock.sh"
 elif ! annotate "$src_fragment" "$CI_TMP/stripped" >"$CI_TMP/annotated" 2>"$CI_TMP/annotate.log"; then
@@ -172,7 +178,7 @@ while read -r name path vars; do
   ci_render "$LOCK" $vars >"$CI_TMP/$name.lock"
   tree "$dir" "$CI_TMP/$name.fragment" "$CI_TMP/stripped"
   if ! MISE_OFFLINE=1 mise_in "$dir" lock >"$CI_TMP/$name.log" 2>&1; then
-    report "$name: mise could not cut the lock down offline: $(tail -n 1 "$CI_TMP/$name.log")"
+    report "$name: mise could not cut the lock down offline: $(why "$CI_TMP/$name.log")"
   elif ! cmp -s "$CI_TMP/$name.lock" "$dir/$LOCK"; then
     report "$name: its rendering of $LOCK is not the lock mise cuts down to its tools"
   fi

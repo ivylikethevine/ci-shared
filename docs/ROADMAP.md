@@ -150,6 +150,10 @@ decision). Later: item 8.
     down offline (`MISE_OFFLINE=1 mise lock`), the full lock gives the same
     bytes as that rewrite. Lockfile settings in the fragment reach a target's
     own `mise.toml`.
+  - On a cold runner, `MISE_OFFLINE=1 mise lock` failed on `cargo-mutants`,
+    which has no macos-arm64 build: mise asked `mise-versions.jdx.dev` for
+    the missing platform. `os = ["linux"]` on the tool makes the lock skip
+    that platform, and the check then passes with an empty mise cache.
   - `checkbashisms` resolves on the `http:` backend from salsa's tags API,
     reversed (mise takes the list's last entry as the newest), with each
     tag's date for the cooldown: 2.26.18, at `tools.txt`'s checksum.
