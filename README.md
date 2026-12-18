@@ -49,7 +49,7 @@ them, or make the repository a target.
 | `scripts/census.sh`           | groups the CI and tooling files local checkouts share by content, to find drift                                                       |
 | `scripts/sync_local.sh`       | copies `files/` into the checkouts beside this one                                                                                    |
 | `scripts/canary.sh`           | runs each target's `canary` command on a clone of its sync branch with `files/` written in                                            |
-| `scripts/mise_pins.sh`        | fails when the shared mise file parts from `tools.txt` for a target receiving both                                                    |
+| `scripts/mise_lock.sh`        | writes or bumps the shared mise lock, or checks it and each target's rendering against mise's own                                     |
 | `scripts/sync_remote.sh`      | opens or updates a pull request per target through the GitHub API                                                                     |
 | `scripts/check_protection.sh` | fails unless each target's `main` and `dev` are protected from its token                                                              |
 | `scripts/rulesets.sh`         | renders `rulesets/` for a target, or diffs it against the live rulesets                                                               |
@@ -200,10 +200,18 @@ run from a temporary directory and not kept.
   every push and pull request, so a change that breaks a target's test fails
   here before it reaches that target's sync pull request. A target's own file
   that copies a value from a shared one cannot change in the same sync pull
-  request, so such a value belongs in a shared file instead, as say-hi's mise
-  pins are in `.config/mise/conf.d/ci-tools.toml`, which
-  `scripts/mise_pins.sh` holds to `tools.txt` and `scripts/apply_bumps.sh`
-  bumps with it.
+  request, so such a value belongs in a shared file instead, as the CI tools'
+  versions are in `.config/mise/mise.lock`.
+- `.config/mise/conf.d/ci-tools.toml` lists the CI tools, each at `"latest"`,
+  a target's own in `shared:if repo=<name>` blocks, and
+  `.config/mise/mise.lock` holds their versions, checksums and download URLs.
+  `scripts/mise_lock.sh` writes the lock from the unrendered list, each tool's
+  entry inside the markers its line has, so each target renders the lock of its
+  own tools; `--bump` moves every tool to its newest release at least 7 days
+  old. `scripts/check.sh` runs `--check`, which has mise, offline, confirm the
+  lock and each target's rendering byte for byte. A target's own lock cannot be
+  one shared file: a `mise install` there rewrites `.config/mise/mise.lock`
+  down to that target's tools.
 - `.github/scripts/check_tool_versions.sh` reports every pin behind the newest
   release past the cooldown; `tool-versions.yml` runs it weekly and keeps a
   `tool-versions` issue open while one is behind. `bump-tools.yml` follows it

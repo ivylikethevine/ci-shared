@@ -3,6 +3,8 @@
 files = [
   ".claude/plan-scan",
   ".claude/rules/release-is-the-tag.md",
+  ".config/mise/conf.d/ci-tools.toml",
+  ".config/mise/mise.lock",
   ".editorconfig",
   ".gitattributes",
   ".github/CODEOWNERS",

@@ -10,7 +10,8 @@ Which repositories receive each shared file, written by
 | `.claude/rules/git-fixtures.md`                    |              | x          | x                  | x      |            | 3     |
 | `.claude/rules/release-is-the-tag.md`              |              | x          | x                  | x      | x          | 4     |
 | `.claude/rules/runs-own-their-ports.md`            |              | x          |                    |        | x          | 2     |
-| `.config/mise/conf.d/ci-tools.toml`                |              |            |                    | x      |            | 1     |
+| `.config/mise/conf.d/ci-tools.toml`                | x            | x          | x                  | x      | x          | 5     |
+| `.config/mise/mise.lock`                           | x            | x          | x                  | x      | x          | 5     |
 | `.editorconfig`                                    | x            | x          | x                  | x      | x          | 5     |
 | `.gitattributes`                                   |              | x          | x                  | x      | x          | 4     |
 | `.github/CODEOWNERS`                               | x            | x          | x                  | x      | x          | 5     |
@@ -66,7 +67,7 @@ Which repositories receive each shared file, written by
 | `docs/CODE_OF_CONDUCT.md`                          | x            | x          | x                  | x      | x          | 5     |
 | `lychee.toml`                                      |              | x          | x                  | x      | x          | 4     |
 | `scripts/scratch/README.md`                        |              | x          |                    |        | x          | 2     |
-| **Files per repository**                           | 26           | 59         | 47                 | 55     | 59         | 61    |
+| **Files per repository**                           | 28           | 61         | 49                 | 56     | 61         | 62    |
 
 ## Template values
 
