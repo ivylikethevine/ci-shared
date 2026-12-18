@@ -82,6 +82,14 @@ runs:
       run: | # zizmor: ignore[github-env]
         set -euo pipefail
         home="$RUNNER_TEMP/mise"
+        # the list and the lock alone, copied out of the checkout: run there,
+        # mise never reads the repository's own configs (a root mise.toml, a
+        # .tool-versions), whose tools it would look up online behind the
+        # job's egress policy
+        work="$RUNNER_TEMP/setup-tools"
+        mkdir -p "$work/.config/mise/conf.d"
+        cp .config/mise/conf.d/ci-tools.toml "$work/.config/mise/conf.d/"
+        cp .config/mise/mise.lock "$work/.config/mise/"
         export MISE_DATA_DIR="$home/data" MISE_CACHE_DIR="$RUNNER_TEMP/mise-cache"
         export MISE_TRUSTED_CONFIG_PATHS="$GITHUB_WORKSPACE" MISE_YES=1
         {
@@ -101,10 +109,11 @@ runs:
         fi
         echo "$home/bin" >>"$GITHUB_PATH"
         [ -n "$CI_KEYS" ] || exit 0
+        cd "$work"
         # shellcheck disable=SC2086 # one key per word, on purpose
-        MISE_LOCKED=1 "$home/bin/mise" install --locked $CI_KEYS
+        MISE_TRUSTED_CONFIG_PATHS="$work" MISE_LOCKED=1 "$home/bin/mise" install --locked $CI_KEYS
         # shellcheck disable=SC2086
-        "$home/bin/mise" bin-paths $CI_KEYS >>"$GITHUB_PATH"
+        MISE_TRUSTED_CONFIG_PATHS="$work" "$home/bin/mise" bin-paths $CI_KEYS >>"$GITHUB_PATH"
 
     - name: Install ${{ steps.resolve.outputs.apt }} from apt
       if: steps.resolve.outputs.apt != ''
