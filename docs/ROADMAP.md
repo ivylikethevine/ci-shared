@@ -10,16 +10,15 @@ finished item moves to [CHANGELOG.md](CHANGELOG.md).
 
 ## Where it stands
 
-- **Verified**, on the current tree: `tests/run.sh` (21 suites pass, the
-  bash 3.2 case skipped without podman or docker), and `shellcheck -x` and
-  `shfmt -d` over `scripts/apply_bumps.sh` and its suite. On the tree before
-  the last tool bumps: `tests/coverage.sh` at 100% of every script and of the
-  Python (634 statements, 234 branches); `scripts/canary.sh`, where say-hi's
-  seven suites pass (288 cases), the one target with a canary; and
-  `scripts/check.sh`, every check but `pins`, which fails on this machine's yq
-  4.54.1, typos 1.53.0 and unversioned gitleaks build.
-- **Not run or not done:** `tests/coverage.sh`, `scripts/canary.sh` and the
-  full `scripts/check.sh` on the current tree; the
+- **Verified**, on the tree with item 13's steps 1 to 3: `tests/run.sh` (21
+  suites pass, the bash 3.2 case skipped without podman or docker), and
+  `scripts/check.sh`, every check, `pins` included, with the lock's tools
+  installed by `mise install` and first on `PATH`; that install left
+  `files/.config/mise/mise.lock` unchanged. `tests/coverage.sh` at 100% of
+  every script and of the Python (634 statements, 234 branches), one run
+  before the last fix to `check.sh`'s `pins`.
+- **Not run or not done:** `scripts/canary.sh` on the current tree, and the
+  new `setup-tools` and `bump-tools.yml` in CI; the
   targets' own checks; `scripts/rulesets.sh diff` since the scheduled `Sync`
   run's ruleset comparison last passed. One `Sync` run failed at say-hi
   with `invalid character 'u' looking for beginning of value`, after its
@@ -36,10 +35,11 @@ one step of an item. S, M and L are sizes.
 
 - Item 2, `block` for the remaining Linux `audit` jobs (M).
 - Item 11, the owner's choice (S).
+- Item 13, mise in place of `tools.txt` (L).
 
 On hold: items 4 and 6 (an actionlint release), 7 (jactionlint's release
 history), 12 (shfmt's `ignore` on a single file), and 15 and 22 (the owner's
-decision). Later: items 8 and 13.
+decision). Later: item 8.
 
 ## Now
 
@@ -94,6 +94,95 @@ decision). Later: items 8 and 13.
   pull request, and finding a way to give code scanning a `/language:rust`
   result without the analysis, which is not evaluated.
 
+### Replacements
+
+#### 13. `mise.toml` in place of `tools.txt` (_batch_, L)
+
+- **What:** make `mise.toml` and `mise.lock` the one list of pinned CI tools, in
+  place of `.github/actions/setup-tool/tools.txt`, its installer, and the
+  `setup-tools` action. say-hi's mise pins are a second copy of `tools.txt`
+  today, the shared `.config/mise/conf.d/ci-tools.toml`, held to it by
+  `scripts/mise_pins.sh`; a single list removes the copy.
+- **Why:** a standard tool in place of the installer (`install.sh`, `lib.sh`,
+  `resolve.sh`, `install-missing.sh`: 370 lines), `mise_pins.sh` (72) and the
+  tool kind of `apply_bumps.sh`, with signature checks the sha256 rows lack and
+  a bump that is one command. `check_tool_versions.sh` keeps every section but
+  its first.
+- **Read (`mise registry` of 2026.12.9, mise's docs of 2026-12-17):** 16 of
+  `tools.txt`'s 22 tools are in the registry, `tofu` as `opentofu`.
+  `cargo-llvm-cov` and `freeze` are not, but the aqua registry has both
+  (`aqua:taiki-e/cargo-llvm-cov`, `aqua:charmbracelet/freeze`).
+  `cargo-semver-checks` and `cargo-mutants` are in neither (aqua-registry's
+  `pkgs/<owner>/<repo>` is a 404) and take the `github:` backend, which checks
+  the asset against GitHub's digest and attestations and records its URL and
+  checksum in `mise.lock`. `checkbashisms` fits the `http:` backend, a raw URL
+  with `{{ version }}`; `mandoc` alone needs a build.
+- **The cooldown:** `mise lock --bump` and `--minimum-release-age` leave an
+  exact pin as it is, and `mise upgrade --bump` rewrites one with no age
+  filter. The 7-day cooldown `check_tool_versions.sh` applies holds only with
+  `"latest"` (or a major) in `mise.toml` and the exact version in `mise.lock`,
+  bumped by `mise lock --bump --minimum-release-age 7d`; the pin then lives
+  in the lock alone.
+- **Tried (mise 2026.12.9, every `tools.txt` tool but `mandoc`, isolated
+  data and config dirs):**
+  - `mise lock --platform linux-x64` took 4s; every checksum matches
+    `tools.txt`'s but `rg`, where the registry picks the gnu asset and
+    `tools.txt` the musl one it chose for PCRE2. The gnu build has PCRE2
+    too (`--pcre2-version`: 10.45, with JIT). The lock adds a provenance the
+    install checks: GitHub attestations for 5 tools, cosign for 3, minisign
+    for 1. Ten checksums came from mise's own `mise-versions` service, not
+    the release.
+  - macos-arm64 locked for all but `cargo-mutants`, which has no such asset
+    and is recorded as `unsupported_platforms`.
+  - `mise lock --bump --dry-run --json` on exact pins printed `[]`. With
+    `"latest"`, `--minimum-release-age 7d` locked nfpm 2.49.1 and yq 4.54.3
+    where a bump without it offered 2.49.2 and 4.55.1, so the cooldown
+    holds that way. `mise outdated --bump` applies none and offers both.
+  - `mise install --locked` reached only `github.com` release URLs and
+    `salsa.debian.org`, with no `api.github.com` call; `mise lock` also
+    calls `api.github.com` and `mise-versions`. Redirect hosts are not in
+    mise's debug log.
+  - A lock of every tool serves a target requesting a subset
+    (`mise lock --check` passes, `mise install --locked <tools>` installs
+    them), but a plain
+    `mise install` there rewrites `.config/mise/mise.lock` down to the
+    target's tools, with or without lockfile settings in the fragment. Cut
+    down offline (`MISE_OFFLINE=1 mise lock`), the full lock gives the same
+    bytes as that rewrite. Lockfile settings in the fragment reach a target's
+    own `mise.toml`.
+  - On a cold runner, `MISE_OFFLINE=1 mise lock` failed on `cargo-mutants`,
+    which has no macos-arm64 build: mise asked `mise-versions.jdx.dev` for
+    the missing platform. `os = ["linux"]` on the tool makes the lock skip
+    that platform, and the check then passes with an empty mise cache.
+  - `checkbashisms` resolves on the `http:` backend from salsa's tags API,
+    reversed (mise takes the list's last entry as the newest), with each
+    tag's date for the cooldown: 2.26.18, at `tools.txt`'s checksum.
+- **Cost:** every job that needs a tool installs mise, through one more pinned
+  action or a download, and each harden-runner allow list gains mise's hosts.
+  `check_tool_versions.sh`, `scripts/apply_bumps.sh` and say-hi's `tools_test.sh`
+  and `drift_test.sh` are rewritten. Every target using `setup-tools` gets a
+  `mise.toml` and a `mise.lock`. `mandoc` stays outside mise, on apt or a
+  small kept installer.
+- **How:**
+  - **a.** Done in say-hi: `quick lint` on a pinned mise 2026.12.9 download
+    (sha256-checked) and one `actions/cache` entry, `mise install --locked`,
+    `mise bin-paths` onto `PATH`. Cold: install step 3s, cache save 3s, job
+    38s, against 23 to 36s on `setup-tools` warm. Under `block`, quick lint's
+    existing allow list (`github.com`, `api.github.com`, `codeload`,
+    `results-receiver`, `release-assets`, `objects.githubusercontent.com`)
+    blocked nothing, so mise needs no host beyond it. Warm: install step 0s,
+    cache restore 1s, save 1s, job 31s.
+  - **b.** ci-shared: one lock of every tool, each tool's entry inside the
+    fragment's `shared:if` markers, so each target renders its own;
+    `scripts/mise_lock.sh` writes, bumps and checks it.
+  - **c.** every target moves as one batch, say-hi first. Their own
+    workflows that name `tools.txt` or `setup-tool/`: say-hi `ci.yml`,
+    `coverage.yml`, `release.yml`; sharerr-rs `ci.yml` (`tofu` becomes
+    `opentofu`), `coverage.yml`, `docker.yml`; instadroid `ci.yml`,
+    `publish.yml`; python-constricter `ci.yml`, `security.yml`. say-hi's
+    `drift` and `tools` suites, which its canary runs, read `tools.txt`, and
+    its `quick lint` trial files under `.github/mise/quick-lint/` go.
+
 ## On hold
 
 ### Fixes in this repository, on hold
@@ -132,7 +221,8 @@ decision). Later: items 8 and 13.
   unblock item 4. Not taken: the first release was 2026-10-05, it reached v2.3.0
   within three weeks with a major bump four days in, has kept shipping minors
   since (v2.6.0 on 2026-11-12, v2.7.0 on 2026-11-28, v2.7.1 on 2026-12-05,
-  v2.7.2 on 2026-12-13), and has one maintainer. Revisit once it has a settled release history, or
+  v2.7.2 on 2026-12-13), and has one maintainer. mise 2026.12.9's registry
+  marks `actionlint` deprecated in its favour. Revisit once it has a settled release history, or
   drop it if actionlint accepts `$/` first.
 - **Tried (v2.3.0, on a copy of the tree with every local `uses:` rewritten
   to `$/`):** `--profile=correctness` is clean where actionlint 1.7.12 fails
@@ -256,38 +346,6 @@ with a per-repository tail is a template, not a per-repository file.
 | `docs/GOVERNANCE.md`    | 3 repos, 51 to 82 lines     | ratio 0.24 to 0.27            | leave, or template its policy sections |
 | `.claude/settings.json` | 4 repos                     | differ                        | leave: project settings                |
 
-### To consider
-
-Evaluated, not decided: nothing here is on the order of work until it is taken up.
-
-#### 13. `mise.toml` in place of `tools.txt` (_batch_, L)
-
-- **What:** make `mise.toml` and `mise.lock` the one list of pinned CI tools, in
-  place of `.github/actions/setup-tool/tools.txt`, its installer, and the
-  `setup-tools` action. say-hi's mise pins are a second copy of `tools.txt`
-  today, the shared `.config/mise/conf.d/ci-tools.toml`, held to it by
-  `scripts/mise_pins.sh`; a single list removes the copy.
-- **What mise covers (2026.10.19):** `mise.lock` records versions, checksums and
-  download URLs per platform, and `--locked` stops an install calling the GitHub
-  or aqua registry APIs for a URL. `mise lock --bump --dry-run --json` lists
-  updates without writing, and `minimum_release_age` is the cooldown.
-- **What blocks a full swap:** `mandoc` and `checkbashisms` are not in
-  mise's registry, and `mandoc` builds from source. Each takes apt, at
-  a floating version, or a small kept installer; apt unless the exact version
-  matters.
-- **Verify first:** `cargo-mutants` and `cargo-semver-checks` are not in the
-  registry either and need another backend. `minimum_release_age` skips exact
-  versions, so how it combines with `--bump` on exact pins is untested, as is
-  `mise lock` on a target.
-- **Cost:** every job that needs a tool installs mise, through one more pinned
-  action or a download, and each harden-runner allow list gains mise's hosts.
-  `check_tool_versions.sh`, `scripts/apply_bumps.sh` and say-hi's `tools_test.sh`
-  and `drift_test.sh` are rewritten. Every target using `setup-tools` needs a
-  `mise.toml`.
-- **How, if taken up:** try say-hi's `quick lint` job first, the cheapest way to
-  measure what mise adds to a job's time and find the hosts it needs, then move
-  every target as one batch.
-
 ## Decisions
 
 - A file joins `files/` with a single target when it is a kind of
@@ -296,6 +354,9 @@ Evaluated, not decided: nothing here is on the order of work until it is taken u
 - Item 2: the jobs listed under its "Stay `audit` by decision" stay `audit`.
 - Item 7: jactionlint is not taken for now; revisit once it has a settled
   release history.
+- Item 13: mise replaces `tools.txt` and its scripts; a standard system is
+  preferred over custom code. ci-shared generates each target's `mise.lock`
+  for now; other ways to generate it are open.
 - Item 8: a shared push ruleset is not worth it while one maintainer works the
   targets and `gitleaks` runs on every push.
 - Item 14: `plan-scan` gets no default `plan-scan.paths` over `CLAUDE.md`,

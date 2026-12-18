@@ -4,10 +4,11 @@
 #
 # What this file cannot cover, and what covers it instead:
 #
-#   * The CI tools in files/.github/actions/setup-tool/tools.txt and the inline
-#     pin in .github/scripts/check_tool_versions.local.sh (the just-the-docs
-#     theme): tool-versions.yml reports their drift in the same tracking
-#     issue, with the same 7-day cooldown.
+#   * The CI tools in files/.config/mise/mise.lock: bump-tools.yml moves them
+#     weekly, with the same 7-day cooldown.
+#   * The inline pin in .github/scripts/check_tool_versions.local.sh (the
+#     just-the-docs theme): tool-versions.yml reports its drift in the same
+#     tracking issue, with the same 7-day cooldown.
 #
 # Renovate was weighed and declined: it would cover the pins this file cannot,
 # but costs a second bot, its own config dialect, and a PR stream where

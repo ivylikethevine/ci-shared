@@ -1,11 +1,12 @@
 name: Bump tools
 
-# Turns what tool-versions.yml reports behind into one draft pull request into
-# this repository's dev, which the sync carries to every target once dev reaches
-# main. Weekly, half an hour after that report. The first job edits dev's tree
-# with no secret in reach; the second holds the sync App's token, scoped to this
-# repository, and only writes what the first produced, with main's script:
-# scripts/apply_bumps.sh and scripts/bump_pr.sh say how.
+# Turns what tool-versions.yml reports behind, and the CI tools mise can move,
+# into one draft pull request into this repository's dev, which the sync
+# carries to every target once dev reaches main. Weekly, half an hour after
+# that report. The first job edits dev's tree with no secret in reach; the
+# second holds the sync App's token, scoped to this repository, and only
+# writes what the first produced, with main's script: scripts/apply_bumps.sh,
+# scripts/mise_lock.sh and scripts/bump_pr.sh say how.
 on:
   schedule:
     - cron: "53 7 * * 1"
@@ -29,7 +30,8 @@ jobs:
       changed: ${{ steps.apply.outputs.changed }}
     steps:
       # block: the upstreams the version check reads, the pinned tools' assets
-      # (GitHub's, HashiCorp's and Debian's), the npm registry, PyPI and the
+      # (GitHub's, HashiCorp's and Debian's), mise's own version and checksum
+      # service, which `mise lock` reads, the npm registry, PyPI and the
       # artifact service.
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
@@ -44,6 +46,7 @@ jobs:
             results-receiver.actions.githubusercontent.com:443
             releases.hashicorp.com:443
             salsa.debian.org:443
+            mise-versions.jdx.dev:443
             hub.docker.com:443
             crates.io:443
             registry.npmjs.org:443
@@ -59,6 +62,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
+
+      # mise alone, for scripts/mise_lock.sh --bump
+      - uses: ./.github/actions/setup-tools
 
       # the runner's python3, a venv holding requirements-dev.txt's hashed pins
       - name: Install the pinned Python tools
@@ -81,6 +87,13 @@ jobs:
           .github/scripts/check_tool_versions.sh || true
           rc=0
           scripts/apply_bumps.sh "$CI_FIX_LIST" >"$RUNNER_TEMP/body.md" || rc=$?
+          # the CI tools: each to its newest release past the cooldown
+          if ! scripts/mise_lock.sh --bump >&2; then
+            echo "- The CI tools in \`files/.config/mise/mise.lock\`: **not bumped**, see the run's log" >>"$RUNNER_TEMP/body.md"
+            rc=$((rc + 1))
+          elif ! git diff --quiet -- files/.config/mise/mise.lock; then
+            echo "- The CI tools in \`files/.config/mise/mise.lock\`, each to its newest release past the cooldown" >>"$RUNNER_TEMP/body.md"
+          fi
           git diff --binary >"$RUNNER_TEMP/bumps.patch"
           echo "failed=$rc" >>"$GITHUB_OUTPUT"
           if [ -s "$RUNNER_TEMP/bumps.patch" ]; then

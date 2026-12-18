@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # scripts/apply_bumps.sh: each kind of fix-list line edits its pin, a line that
 # cannot be applied is reported while the rest land, and the locks and own files
-# are regenerated. curl, npm and pip-compile are faked.
+# are regenerated. npm and pip-compile are faked.
 # shellcheck disable=SC2329 # t_main calls the test_* functions by name
 # shellcheck disable=SC2016 # the backticks are the printed Markdown's
 # shellcheck source=./lib.sh
@@ -10,15 +10,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 OLD_SHA="$(printf 'a%.0s' {1..40})"
 NEW_SHA="$(printf 'b%.0s' {1..40})"
 
-# A fake curl printing its URL, so an asset's sha256 is the URL's; FAIL names a
-# URL to refuse.
 fixture() {
-  t_fake curl <<'EOF'
-#!/usr/bin/env bash
-url="${*: -1}"
-[ "$url" != "${FAIL:-}" ] || exit 22
-if [ -n "${SAME:-}" ]; then echo same; else echo "$url"; fi
-EOF
   t_fake pip-compile <<'EOF'
 #!/usr/bin/env bash
 echo "pip-compile $*" >>"$T/tools.log"
@@ -29,9 +21,6 @@ EOF
 echo "npm $*" >>"$T/tools.log"
 EOF
   mkdir -p "$T/tree/.github/workflows"
-  printf '# a comment|with|bars\none|1.0|raw|https://x/%%v/one|--version|github:o/one||%s\nmany|1.0|tar.gz|https://x/%%v/%%a|--version|github:o/many||linux-x86_64:lin=%s,darwin-aarch64=%s\nkeep|1.0|raw|u|v|c||%s\n' \
-    "$(printf '1%.0s' {1..64})" "$(printf '2%.0s' {1..64})" "$(printf '3%.0s' {1..64})" "$(printf '4%.0s' {1..64})" |
-    t_shared .github/actions/setup-tool/tools.txt
   t_own_sources
   printf '    - uses: o/act@%s # v1.0.0\n    - uses: o/act/sub@%s # v1.0.0\n    - uses: o/act@%s # v0.9.0\n    - uses: o/other@%s # v1.0.0\n' \
     "$OLD_SHA" "$OLD_SHA" "$OLD_SHA" "$OLD_SHA" | t_shared .github/workflows/scorecard.yml
@@ -45,86 +34,14 @@ EOF
   printf 'cov==1.0.0\n' >"$T/tree/requirements-coverage.in"
 }
 
-# sha_of <url> - the fake curl's asset's sha256
-sha_of() {
-  echo "$1" | sha256sum | cut -d' ' -f1
-}
-
-test_a_tool_takes_its_pin_and_each_hash() {
+test_a_kind_it_does_not_bump_is_left_for_a_hand_and_the_rest_land() {
   fixture
-  printf 'tool|one|1.0|1.1||\ntool|many|1.0|2.0||\n' >"$T/fixes"
+  printf 'tool|one|1.0|1.1||\nodd|x|1|2||\naction|o/act|1.0.0|1.1.0|@%s # v1.1.0||\n' "$NEW_SHA" >"$T/fixes"
   t_run "$SCRIPTS/apply_bumps.sh" "$T/fixes"
-  t_rc 0
-  t_out '- `one` 1.0 to 1.1' '- `many` 1.0 to 2.0'
-  t_in -x "$T/tree/files/.github/actions/setup-tool/tools.txt" '# a comment|with|bars' \
-    "one|1.1|raw|https://x/%v/one|--version|github:o/one||$(sha_of https://x/1.1/one)" \
-    "many|2.0|tar.gz|https://x/%v/%a|--version|github:o/many||linux-x86_64:lin=$(sha_of https://x/2.0/lin),darwin-aarch64=$(sha_of https://x/2.0/darwin-aarch64)" \
-    "keep|1.0|raw|u|v|c||$(printf '4%.0s' {1..64})"
-}
-
-test_a_tool_moves_in_the_mise_file_too() {
-  fixture
-  printf '# one = "1.0"\n[tools]\none = "1.0"\n"aqua:o/many" = "1.0"\nkeep = "1.0"\n[settings]\none = "1.0"\n' |
-    t_shared .config/mise/conf.d/ci-tools.toml
-  # the fixes name no `keep`, and a key outside [tools] is no entry
-  printf 'tool|one|1.0|1.1||\ntool|many|1.0|2.0||\n' >"$T/fixes"
-  t_run "$SCRIPTS/apply_bumps.sh" "$T/fixes"
-  t_rc 0
-  t_file "$T/tree/files/.config/mise/conf.d/ci-tools.toml" - <<'EOF'
-# one = "1.0"
-[tools]
-one = "1.1"
-"aqua:o/many" = "2.0"
-keep = "1.0"
-[settings]
-one = "1.0"
-EOF
-}
-
-test_a_tool_the_mise_file_does_not_list_moves_alone() {
-  fixture
-  printf '[tools]\nother = "1.0"\n' | t_shared .config/mise/conf.d/ci-tools.toml
-  printf 'tool|one|1.0|1.1||\n' >"$T/fixes"
-  t_run "$SCRIPTS/apply_bumps.sh" "$T/fixes"
-  t_rc 0
-  t_in "$T/tree/files/.github/actions/setup-tool/tools.txt" 'one|1.1|'
-  t_file "$T/tree/files/.config/mise/conf.d/ci-tools.toml" '[tools]
-other = "1.0"'
-}
-
-test_a_tool_that_cannot_be_hashed_stays_and_the_rest_land() {
-  fixture
-  printf 'tool|one|1.0|1.1||\ntool|many|1.0|2.0||\ntool|nosuch|1.0|2.0||\nodd|x|1|2||\n' >"$T/fixes"
-  t_run env FAIL=https://x/2.0/lin "$SCRIPTS/apply_bumps.sh" "$T/fixes"
-  t_rc 3
-  t_out '- `one` 1.0 to 1.1' '- `many` 1.0 to 2.0: **not bumped**, do it by hand' \
-    '::error title=bump many::could not bump tool many from 1.0 to 2.0; do it by hand' '- `nosuch` 1.0 to 2.0: **not bumped**' '- `x` 1 to 2: **not bumped**'
-  t_in "$T/tree/files/.github/actions/setup-tool/tools.txt" 'many|1.0|'
-  t_not_in "$T/tree/files/.github/actions/setup-tool/tools.txt" 'one|1.0|'
-  t_run env FAIL=https://x/1.1/one "$SCRIPTS/apply_bumps.sh" <(printf 'tool|keep|1.0|1.1||\n')
-  t_rc 1
-}
-
-test_a_tool_whose_hash_did_not_change_stays_when_its_url_has_no_version() {
-  fixture
-  printf 'keep|1.0|raw|https://x/keep|--version|github:o/keep||%s\n' "$(sha_of same)" |
-    t_shared .github/actions/setup-tool/tools.txt
-  printf 'tool|keep|1.0|1.1||\n' >"$T/fixes"
-  t_run env SAME=1 "$SCRIPTS/apply_bumps.sh" "$T/fixes"
-  t_rc 1
-  t_in "$T/tree/files/.github/actions/setup-tool/tools.txt" 'keep|1.0|'
-}
-
-test_a_tool_whose_hash_did_not_change_moves_alone_when_its_url_has_the_version() {
-  fixture
-  printf 'one|1.0|raw|https://x/%%v/one|--version|github:o/one||%s\n' "$(sha_of same)" |
-    t_shared .github/actions/setup-tool/tools.txt
-  printf 'tool|one|1.0|1.1||\n' >"$T/fixes"
-  t_run env SAME=1 "$SCRIPTS/apply_bumps.sh" "$T/fixes"
-  t_rc 0
-  t_out '- `one` 1.0 to 1.1'
-  t_in -x "$T/tree/files/.github/actions/setup-tool/tools.txt" \
-    "one|1.1|raw|https://x/%v/one|--version|github:o/one||$(sha_of same)"
+  t_rc 2
+  t_out '- `one` 1.0 to 1.1: **not bumped**, do it by hand' \
+    '::error title=bump one::could not bump tool one from 1.0 to 1.1; do it by hand' \
+    '- `x` 1 to 2: **not bumped**' '- `o/act` 1.0.0 to 1.1.0'
 }
 
 test_an_action_moves_at_its_pin_everywhere() {

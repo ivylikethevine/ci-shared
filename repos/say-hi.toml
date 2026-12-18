@@ -6,8 +6,8 @@ sync_branch = "dev"
 # scripts/rulesets.sh diff where the token can read it
 immutable_releases = true
 
-# the suites that read shared files (tools.txt, the shared scripts and
-# workflows), which scripts/canary.sh runs on main with files/ written in.
+# the suites that read shared files (the mise list and lock, the shared
+# scripts and workflows), which scripts/canary.sh runs on main with files/ written in.
 # _HI_HOME is unset so a shell's own names no other checkout.
 canary = [
   "env", "-u", "_HI_HOME", "tests/test_runner.sh",
@@ -22,11 +22,8 @@ base = ["_base", "_images"]
 skip = [
   "scripts/scratch/README.md",
 ]
-# its mise.toml takes the tools.txt pins from here, which scripts/mise_pins.sh
-# holds to tools.txt
 files = [
   ".claude/rules/git-fixtures.md",
-  ".config/mise/conf.d/ci-tools.toml",
 ]
 
 # the values a template takes, by path

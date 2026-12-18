@@ -1,0 +1,8 @@
+# This repository's own: the CI tools come from .config/mise/conf.d and
+# .config/mise/mise.lock, links to the unrendered list and lock in files/.
+# Locked, this root's tools install at the lock's versions and never resolve
+# past it; a global config's tools keep their own policy. scripts/mise_lock.sh
+# alone writes the lock, whose markers each target's copy renders from.
+
+[tool_config]
+locked = true

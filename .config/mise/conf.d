@@ -1,0 +1,1 @@
+../../files/.config/mise/conf.d

@@ -9,22 +9,30 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 # A fake tool logging "<name> <args>" to $T/tools.log, copying any rendered
 # template it is handed to $T/rendered.log, and failing when FAIL names it.
-# Asked its version, it is 1.0.0, or 0.9.0 when STALE names it.
 tool() {
   t_fake "$1" <<'EOF'
 #!/usr/bin/env bash
 name="$(basename "$0")"
-case $* in --version | version)
-  case " ${STALE:-} " in *" $name "*) echo "$name 0.9.0" ;; *) echo "$name v1.0.0" ;; esac
-  exit 0
-  ;;
-esac
 echo "$name $*" >>"$T/tools.log"
 for f; do
   case $f in */ci-tmp.??????/render/*) { echo "== ${f#*/ci-tmp.??????/render/}" && cat "$f"; } >>"$T/rendered.log" ;; esac
 done
 case " ${FAIL:-} " in *" $name "*) exit 1 ;; esac
 exit 0
+EOF
+}
+
+# A fake `mise which <tool>`: the fake on PATH, or elsewhere when STALE names
+# the tool, or no install when MISSING does; a warning on stderr every time,
+# as a global config's unlocked tools give
+mise_fake() {
+  t_fake mise <<'EOF'
+#!/usr/bin/env bash
+[ "$1" = which ] || exit 3
+echo "mise WARN  a global tool is not in the lockfile" >&2
+case " ${MISSING:-} " in *" $2 "*) echo "$2 is not installed" >&2 && exit 1 ;; esac
+case " ${STALE:-} " in *" $2 "*) echo "/elsewhere/$2" && exit 0 ;; esac
+echo "$T/bin/$2"
 EOF
 }
 
@@ -48,6 +56,7 @@ t_once() {
   local t
   for t in shellcheck shfmt constricter actionlint zizmor lychee typos gitleaks reuse pip-audit; do tool "$t"; done
   npm_fake
+  mise_fake
   mkdir -p "$T/tree/scripts" "$T/tree/tests" "$T/tree/.github/scripts" \
     "$T/tree/.github/workflows" "$T/tree/.github/node_modules/.bin"
   echo 'true' >"$T/tree/scripts/s.sh"
@@ -61,8 +70,6 @@ on: push
       - id: app-b
           TARGET: b
 EOF
-  printf '# a comment\nshellcheck|1.0.0|raw|u|--version|g||%s\ngitleaks|1.0.0|raw|u|version|g||%s\n' \
-    "$(printf 'a%.0s' {1..64})" "$(printf 'b%.0s' {1..64})" | t_shared .github/actions/setup-tool/tools.txt
   echo '{}' >"$T/tree/.github/zizmor.yml"
   : >"$T/tree/requirements-dev.txt"
   printf '[[IgnoredVulns]]\nid = "GHSA-vfj7-8cjw-p6xm"\n' | t_shared .github/osv-scanner.toml
@@ -230,19 +237,19 @@ test_a_target_without_a_mint_step_fails() {
   t_out "a has no mint step in .github/workflows/sync.yml"
 }
 
-test_a_tool_off_its_pin_fails() {
+test_a_tool_off_the_lock_fails() {
   t_run env STALE=gitleaks "$SCRIPTS/check.sh"
   t_rc 1
-  t_out "gitleaks is not the pinned 1.0.0: gitleaks 0.9.0" "::error title=pins::pins failed"
-  t_no_out "shellcheck is not the pinned"
+  t_out "gitleaks on PATH is $T/bin/gitleaks, not the lock's /elsewhere/gitleaks" "::error title=pins::pins failed"
+  t_no_out "shellcheck on PATH"
 }
 
-test_a_tool_missing_or_without_a_row_fails() {
+test_a_tool_missing_or_not_installed_fails() {
   printf 'on: push\n          tools: shellcheck nosuchtool typos\n' >"$T/tree/.github/workflows/checks.yml"
-  echo "nosuchtool|1.0.0|raw|u|--version|g||$(printf 'c%.0s' {1..64})" >>"$T/tree/files/.github/actions/setup-tool/tools.txt"
-  t_run "$SCRIPTS/check.sh"
+  t_run env MISSING=typos "$SCRIPTS/check.sh"
   t_rc 1
-  t_out "nosuchtool is not the pinned 1.0.0: " "setup-tool: no row for 'typos'" "::error title=pins::pins failed"
+  t_out "nosuchtool on PATH is missing, not the lock's $T/bin/nosuchtool" \
+    "typos: mise has no install of the lock's version: typos is not installed" "::error title=pins::pins failed"
 }
 
 test_a_shared_file_the_template_gitignore_swallows_fails() {
@@ -320,8 +327,8 @@ test_a_stale_own_file_fails() {
 test_an_invalid_config_fails_and_renders_nothing() {
   t_target c dev missing.yml
   t_run "$SCRIPTS/check.sh"
-  t_rc 3
-  t_out "::error title=usage::usage failed" "::error title=mise-pins::mise-pins failed" \
+  t_rc 2
+  t_out "::error title=usage::usage failed" \
     "::error title=config::config failed" "ci_load has not run"
   t_no_out "rendered"
 }
