@@ -275,6 +275,31 @@ while read -r name path vars; do
   done
 done <<<"$rows"
 
+# No file a target receives names this repository: a target says "the shared
+# files" or "the shared-file sync". A template is read as each target gets it,
+# so a `shared:if repo=ci-shared` block, which no target keeps, may name it.
+# shellcheck disable=SC2329 # run calls it by name
+unnamed() {
+  local name path vars f hits found=0
+  local -A seen=()
+  while read -r name path vars; do
+    [ -n "$path" ] || continue
+    if [ -n "$vars" ]; then
+      f="$rendered/$name/$path"
+    else
+      f="files/$path"
+    fi
+    [ -z "${seen[$f]:-}" ] || continue
+    seen[$f]=1
+    if hits="$(grep -niwIF ci-shared "$f")"; then
+      printf '%s names ci-shared:\n%s\n' "${f#"$rendered"/}" "$hits"
+      found=1
+    fi
+  done <<<"$rows"
+  [ "$found" = 0 ]
+}
+run unnamed unnamed
+
 # A `__key__` still in a rendering, for a key any target gives that path: a
 # value a target forgot, or one used only inside a block another target keeps.
 # shellcheck disable=SC2329 # run calls it by name

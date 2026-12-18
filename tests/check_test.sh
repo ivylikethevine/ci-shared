@@ -104,7 +104,7 @@ test_runs_every_check_over_the_tree() {
   t_run "$SCRIPTS/check.sh"
   t_rc 0
   t_out "== pins" "== shellcheck" "== markdownlint" "== lychee" "== typos" "== gitleaks" "== reuse" "== audit" "== usage" "== own-files" \
-    "== config" "== mint" "== lint-workflows-rendered"
+    "== config" "== mint" "== unnamed" "== lint-workflows-rendered"
   t_no_out "::error"
   t_in -x "$T/tools.log" 'shellcheck -x files/.github/scripts/shared.sh scripts/s.sh tests/t_test.sh' \
     'constricter scripts tests' \
@@ -214,6 +214,25 @@ EOF
   t_rc 1
   t_out "b/.github/workflows/u.yml leaves __tool__ unrendered" "::error title=unrendered::unrendered failed"
   t_no_out "a/.github/workflows/u.yml leaves"
+}
+
+test_a_received_file_naming_this_repo_fails() {
+  # a plain file, read once though two targets receive it
+  printf 'on: push\n# CI-Shared bumps it\n' | t_shared .github/workflows/plain.yml
+  # a template: a's rendering keeps the naming block, b's drops it; the
+  # repo=ci-shared block no target keeps; and a word that only contains the name
+  printf '# shared:if repo=a\n# from ci-shared'"'"'s lock\n# shared:endif\n# shared:if repo=ci-shared\n# ci-shared alone\n# shared:endif\n# xci-sharedx\n' |
+    t_shared .github/workflows/marked.yml
+  t_target a dev .github/workflows/plain.yml .github/workflows/marked.yml
+  t_target b dev .github/workflows/plain.yml .github/workflows/marked.yml
+  "$SCRIPTS/usage.sh"
+  t_run "$SCRIPTS/check.sh"
+  t_rc 1
+  t_out "files/.github/workflows/plain.yml names ci-shared:" "2:# CI-Shared bumps it" \
+    "a/.github/workflows/marked.yml names ci-shared:" "1:# from ci-shared's lock" \
+    "::error title=unnamed::unnamed failed"
+  t_no_out "b/.github/workflows/marked.yml names" "ci-shared alone" "xci-sharedx"
+  t_eq "$(grep -c 'plain.yml names ci-shared' "$T/out")" 1 "plain.yml's reports"
 }
 
 test_counts_and_annotates_each_failure() {
