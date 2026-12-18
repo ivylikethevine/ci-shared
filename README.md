@@ -29,9 +29,9 @@ does not preserve on every platform.
 `advisory-note`, `fetch-latest-artifact`, `mark-tree` and
 `upsert-tracking-issue` need nothing else: each uses `github.token`, and the
 ones that read `.github/scripts/lib.sh` find it beside the action in the
-downloaded repository. `setup-tools` reads `setup-tool/tools.txt` beside it,
-in `files/` the unrendered template with every target's rows; a caller with a roster of its own sets `CI_TOOLS_TXT` on the step to it.
-The scripts under
+downloaded repository. `setup-tools` reads the caller's own checkout:
+`.config/mise/conf.d/ci-tools.toml` and `.config/mise/mise.lock`, which a
+caller that is no target writes for itself. The scripts under
 `.github/scripts/` and `actions/apt/lib.sh` cannot be called this way; copy
 them, or make the repository a target.
 
@@ -72,10 +72,10 @@ kind of file any repository may carry, such as a common config or an agent rule
 under `.claude/rules/`, with nothing in it that could only ever apply to one
 repository; such a file may start with a single target. Per-repository
 files stay in their repository: `check_tool_versions.local.sh`, the
-bug-report and feature-request forms, and every workflow that differs. `setup-tool/tools.txt` and
-`dependabot.yml` are the exceptions: a target's own rows and entries live here
-too, in its `shared:if repo=<name>` blocks, so any change to them is an edit
-here.
+bug-report and feature-request forms, and every workflow that differs. The mise
+list `.config/mise/conf.d/ci-tools.toml`, its lock and `dependabot.yml` are the
+exceptions: a target's own tools and entries live here too, in its
+`shared:if repo=<name>` blocks, so any change to them is an edit here.
 
 ## Changing a shared file
 
@@ -161,8 +161,11 @@ raw, so a key whose value differs between targets is one line spelling
 This repository runs the checks it ships, on itself and on `files/`. The lint
 configs at the root, `.github/zizmor.yml`, `.github/package.json` and its lock,
 and the helpers under `.github/actions/` and `.github/scripts/` are symlinks
-into `files/`, so there is one copy of each; `.github/actions/setup-tool/tools.txt`
-is the unrendered template, so the version check reads every target's pins.
+into `files/`, so there is one copy of each. `.config/mise/conf.d` and
+`.config/mise/mise.lock` are too, the unrendered list and lock with every
+target's tools, and the root `mise.toml` locks this root's tools
+(`[tool_config] locked`), so a `mise install` here installs the lock's
+versions; a global config's tools keep their own policy.
 One file is this repository's own:
 `.github/scripts/check_tool_versions.local.sh` points the version check at the
 Markdown tools' and Python tools' manifests and the action pins under `files/`.
@@ -184,7 +187,8 @@ run from a temporary directory and not kept.
 - `scripts/check.sh` runs every linter and audit these repositories share, and
   checks that this repository's generated files are current; its `run` lines are
   the list. `checks.yml` runs it on every push and pull request. Locally it needs the
-  `tools.txt` pins on `PATH`, `npm ci --prefix .github` once, and
+  lock's tools on `PATH` (`mise install`, then `mise activate` or
+  `mise bin-paths`), `npm ci --prefix .github` once, and
   `requirements-dev.txt` in a virtual environment whose `bin/` is on `PATH`:
   `python3 -m venv local/venv && local/venv/bin/pip install --require-hashes --no-deps -r requirements-dev.txt`.
   `scripts/check.sh --fast` runs the linters and formatters alone, each over

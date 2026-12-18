@@ -5,8 +5,9 @@
 #
 # What this file cannot cover, and what covers it instead:
 #
-#   * The CI tools in .github/actions/setup-tool/tools.txt and the inline pins
-#     in .github/scripts/check_tool_versions.local.sh (bashcov, vhs, the
+#   * The CI tools in .config/mise/mise.lock: ci-shared's weekly bump moves
+#     them, with the same 7-day cooldown.
+#   * The inline pins in .github/scripts/check_tool_versions.local.sh (bashcov, vhs, the
 #     just-the-docs theme): tool-versions.yml reports their drift in the same
 #     tracking issue, with the same 7-day cooldown.
 #   * The same base images run outside a Dockerfile (packaging/mkrepo.sh,
@@ -26,8 +27,9 @@
 #
 # What this file cannot cover, and what covers it instead:
 #
-#   * The CI tools in .github/actions/setup-tool/tools.txt and the inline pins
-#     in .github/scripts/check_tool_versions.local.sh (CARGO_CHEF_VERSION, the
+#   * The CI tools in .config/mise/mise.lock: ci-shared's weekly bump moves
+#     them, with the same 7-day cooldown.
+#   * The inline pins in .github/scripts/check_tool_versions.local.sh (CARGO_CHEF_VERSION, the
 #     .mcp.json server, the just-the-docs theme): tool-versions.yml reports
 #     their drift in the same tracking issue, with the same 7-day cooldown.
 #   * Whether an image bump fixes anything: the docker ecosystems are
@@ -47,8 +49,9 @@
 #
 # What this file cannot cover, and what covers it instead:
 #
-#   * The CI tools in .github/actions/setup-tool/tools.txt and the inline pins
-#     in .github/scripts/check_tool_versions.local.sh (apkeep's ADD URL, the
+#   * The CI tools in .config/mise/mise.lock: ci-shared's weekly bump moves
+#     them, with the same 7-day cooldown.
+#   * The inline pins in .github/scripts/check_tool_versions.local.sh (apkeep's ADD URL, the
 #     just-the-docs theme): tool-versions.yml reports their drift in the same
 #     tracking issue, with the same 7-day cooldown. It also checks the Python
 #     version agrees across pyproject.toml, app/Dockerfile and every
@@ -92,10 +95,11 @@
 #
 # What this file cannot cover, and what covers it instead:
 #
-#   * The CI tools in files/.github/actions/setup-tool/tools.txt and the inline
-#     pin in .github/scripts/check_tool_versions.local.sh (the just-the-docs
-#     theme): tool-versions.yml reports their drift in the same tracking
-#     issue, with the same 7-day cooldown.
+#   * The CI tools in files/.config/mise/mise.lock: bump-tools.yml moves them
+#     weekly, with the same 7-day cooldown.
+#   * The inline pin in .github/scripts/check_tool_versions.local.sh (the
+#     just-the-docs theme): tool-versions.yml reports its drift in the same
+#     tracking issue, with the same 7-day cooldown.
 #
 # shared:endif
 # Renovate was weighed and declined: it would cover the pins this file cannot,

@@ -1,7 +1,7 @@
 # mise in place of tools.txt: the ci-shared part
 
-Status: approved (the template lock; `mandoc` from apt). Step 1 done, step 2
-written and not yet run in CI, step 3 next.
+Status: approved (the template lock; `mandoc` from apt). Steps 1 to 3 written;
+steps 2 and 3 not yet run in CI; step 4, the batch, next.
 
 Roadmap item 13, step b. Step a, the first target's `quick lint` job on mise,
 runs in that target; its time and hosts feed the setup action below.
@@ -93,18 +93,22 @@ page having no feed.
    ran under `block` on the hosts `setup-tools` already needed. A name must
    match a key's last segment, so `tofu` becomes `opentofu` in the workflows
    that ask for it.
-3. Next:
-   - ci-shared's own `.config/mise/` as links into `files/`, as its actions
-     are, so its workflows' `setup-tools` finds the list and the lock.
-   - `check.sh`'s `pins` check reads `tools.txt`; it becomes a check that the
-     tools on `PATH` are the lock's versions.
-   - `bump-tools.yml` runs `scripts/mise_lock.sh --bump`, mise installed as
-     the action installs it; `apply_bumps.sh` loses its tool kind and
-     `check_tool_versions.sh` its first section.
-   - `image-scan.yml`'s sparse checkout takes `.config/mise/` for
-     `.github/actions/setup-tool/`; the comments naming `tools.txt` move to
-     the lock.
-   - The removals: `tools.txt`, `setup-tool/`, `setup-tools/resolve.sh`,
+3. Written:
+   - ci-shared's own `.config/mise/conf.d` and `.config/mise/mise.lock` are
+     links into `files/`, as its actions are, and a root `mise.toml` sets
+     `locked`, so a local `mise install` never rewrites `files/`'s lock.
+   - The action installs mise even with no tools, and leaves it on `PATH`
+     with its data directory in the environment.
+   - `check.sh`'s `pins` check asks `mise which` for each tool `checks.yml`
+     installs and wants `PATH`'s to be that binary.
+   - `bump-tools.yml` installs mise through the action and runs
+     `scripts/mise_lock.sh --bump` after `apply_bumps.sh`, which loses its
+     tool kind; its allow list gains `mise-versions.jdx.dev` (the host
+     `mise lock` reads, from the mise binary's own strings).
+     `check_tool_versions.sh` loses its first section.
+   - `image-scan.yml`'s sparse checkout takes `.config/mise/` and
+     `.github/actions/apt/`; the comments naming `tools.txt` name the lock.
+   - Removed: `tools.txt`, `setup-tool/`, `setup-tools/resolve.sh`,
      `setup-tools/install-missing.sh`, from `files/` and `_base.toml`.
    - mise's own version in the action is a hand bump, with its sha256.
 4. One `dev` → `main` pull request for the set, so each target gets one sync

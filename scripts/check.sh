@@ -14,7 +14,8 @@
 # out what needs the pins, the network or the history, and the generated
 # files' and templates' checks; its zizmor runs offline.
 #
-# Needs the tools.txt pins and requirements-dev.txt's tools on PATH, and
+# Needs the lock's tools on PATH (`mise install` here, then `mise bin-paths`
+# or `mise activate`), requirements-dev.txt's tools, and
 # `npm ci --prefix .github` once. A
 # missing tool fails its check rather than skipping it. Exits with the number
 # of checks that failed.
@@ -110,25 +111,24 @@ if [ "$fast" = 1 ]; then
 fi
 bin=.github/node_modules/.bin
 
-# The tools.txt tools checks.yml installs must be their pins on PATH too: a
-# local run on another version can pass where CI fails, or the reverse.
-CI_TOOLS_TXT="${CI_TOOLS_TXT:-$CI_SHARED_DIR/files/.github/actions/setup-tool/tools.txt}"
-# shellcheck source=../files/.github/actions/setup-tool/lib.sh
-source "$CI_SCRIPTS_DIR/../files/.github/actions/setup-tool/lib.sh"
+# The tools checks.yml installs must be the lock's on PATH too: a local run on
+# another version can pass where CI fails, or the reverse. mise names the
+# binary the lock gives each, from .config/mise/ (links into files/), and
+# PATH's must be that one.
 # shellcheck disable=SC2329 # run calls it by name
 pins() {
-  local ok=0 tool row pin verify out tools=()
+  local ok=0 tool want have tools=()
   read -ra tools <<<"$(sed -n 's/^ *tools: //p' .github/workflows/checks.yml)"
   for tool in "${tools[@]}"; do
-    row="$(_ci_tool_row "$tool")" || {
+    # stdout alone: a global config's warnings go to stderr
+    if ! want="$(mise which "$tool" 2>"$CI_TMP/which.err")"; then
+      echo "$tool: mise has no install of the lock's version: $(tail -n 1 "$CI_TMP/which.err")"
       ok=1
       continue
-    }
-    IFS='|' read -r _ pin _ _ verify _ <<<"$row"
-    # shellcheck disable=SC2086 # the verify column is flags, split on purpose
-    out="$("$tool" $verify 2>&1)"
-    grep -qE "(^|[^0-9.])v?${pin//./\\.}([^0-9.]|\$)" <<<"$out" || {
-      echo "$tool is not the pinned $pin: $(grep -m1 . <<<"$out")"
+    fi
+    have="$(command -v "$tool" || true)"
+    [ "$have" = "$want" ] || {
+      echo "$tool on PATH is ${have:-missing}, not the lock's $want"
       ok=1
     }
   done

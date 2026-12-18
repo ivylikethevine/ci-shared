@@ -10,15 +10,15 @@ finished item moves to [CHANGELOG.md](CHANGELOG.md).
 
 ## Where it stands
 
-- **Verified**, on the tree with item 13's steps 1 and 2 (before the
-  `image-scan.yml` sparse-checkout fix for the rendered lint):
-  `tests/run.sh` (21 suites pass, the bash 3.2 case skipped without podman or
-  docker); `tests/coverage.sh` at 100% of every script, `mise_lock.sh`
-  included, and of the Python (634 statements, 234 branches); and
-  `scripts/check.sh`, every check but `pins`, which fails on this machine's
-  shfmt 3.14.1, yq 4.54.1 and unversioned gitleaks build.
-- **Not run or not done:** `scripts/canary.sh` on the current tree, and
-  `lint-workflows-rendered` since the sparse-checkout fix; the
+- **Verified**, on the tree with item 13's steps 1 to 3: `tests/run.sh` (21
+  suites pass, the bash 3.2 case skipped without podman or docker), and
+  `scripts/check.sh`, every check, `pins` included, with the lock's tools
+  installed by `mise install` and first on `PATH`; that install left
+  `files/.config/mise/mise.lock` unchanged. `tests/coverage.sh` at 100% of
+  every script and of the Python (634 statements, 234 branches), one run
+  before the last fix to `check.sh`'s `pins`.
+- **Not run or not done:** `scripts/canary.sh` on the current tree, and the
+  new `setup-tools` and `bump-tools.yml` in CI; the
   targets' own checks; `scripts/rulesets.sh diff` since the scheduled `Sync`
   run's ruleset comparison last passed. One `Sync` run failed at say-hi
   with `invalid character 'u' looking for beginning of value`, after its
@@ -166,8 +166,8 @@ decision). Later: item 8.
     38s, against 23 to 36s on `setup-tools` warm. Under `block`, quick lint's
     existing allow list (`github.com`, `api.github.com`, `codeload`,
     `results-receiver`, `release-assets`, `objects.githubusercontent.com`)
-    blocked nothing, so mise needs no host beyond it. Warm numbers wait on a
-    rerun.
+    blocked nothing, so mise needs no host beyond it. Warm: install step 0s,
+    cache restore 1s, save 1s, job 31s.
   - **b.** ci-shared: one lock of every tool, each tool's entry inside the
     fragment's `shared:if` markers, so each target renders its own;
     `scripts/mise_lock.sh` writes, bumps and checks it.

@@ -10,7 +10,7 @@
 # OUT, which must not exist yet (SimpleCov adds to an earlier run's
 # resultset), gets each suite's bashcov report and coverage.py's data; the
 # default is a fresh temporary directory. Needs bashcov (checks.yml's
-# BASHCOV_VERSION, and ruby), shfmt as tools.txt pins it, and a python3 that
+# BASHCOV_VERSION, and ruby), shfmt as the mise lock holds it, and a python3 that
 # imports coverage (requirements-coverage.txt), besides what tests/run.sh
 # needs.
 set -euo pipefail

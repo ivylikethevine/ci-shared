@@ -3,13 +3,16 @@ name: Setup tools
 # installed by a pinned mise at the versions, download URLs and checksums
 # ../../../.config/mise/mise.lock holds, and those its `apt:` line names, from
 # apt. One actions/cache round trip holds mise and the tools, keyed on mise's
-# version, the lock and the names asked for.
+# version, the lock and the names asked for. mise itself stays on PATH, its
+# data directory in the environment, for a later step that runs it (`mise
+# which`, `mise lock`).
 description: Install pinned CI tools with mise from .config/mise/mise.lock, with one shared cache round trip
 
 inputs:
   tools:
-    description: space-separated tool names - each a ci-tools.toml key, or its last path segment, or a name on its apt line
-    required: true
+    description: space-separated tool names - each a ci-tools.toml key, or its last path segment, or a name on its apt line; empty for mise alone
+    required: false
+    default: ""
 
 runs:
   using: composite
@@ -59,7 +62,6 @@ runs:
         } >>"$GITHUB_OUTPUT"
 
     - name: Cache mise and ${{ inputs.tools }}
-      if: steps.resolve.outputs.keys != ''
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/mise
@@ -69,9 +71,9 @@ runs:
     # it lacks fails rather than resolving. PATH takes the tools' own bin
     # directories, not mise's shims, which would resolve each tool against the
     # checkout's whole config. Those directories are mise's own, under
-    # RUNNER_TEMP, named by the lock's versions: no input reaches GITHUB_PATH.
-    - name: Install ${{ steps.resolve.outputs.keys }} with mise
-      if: steps.resolve.outputs.keys != ''
+    # RUNNER_TEMP, named by the lock's versions, and GITHUB_ENV takes fixed
+    # paths: no input reaches either file.
+    - name: Install mise ${{ steps.resolve.outputs.mise }} and ${{ steps.resolve.outputs.keys }}
       shell: bash
       env:
         CI_KEYS: ${{ steps.resolve.outputs.keys }}
@@ -81,7 +83,13 @@ runs:
         set -euo pipefail
         home="$RUNNER_TEMP/mise"
         export MISE_DATA_DIR="$home/data" MISE_CACHE_DIR="$RUNNER_TEMP/mise-cache"
-        export MISE_TRUSTED_CONFIG_PATHS="$GITHUB_WORKSPACE" MISE_YES=1 MISE_LOCKED=1
+        export MISE_TRUSTED_CONFIG_PATHS="$GITHUB_WORKSPACE" MISE_YES=1
+        {
+          echo "MISE_DATA_DIR=$MISE_DATA_DIR"
+          echo "MISE_CACHE_DIR=$MISE_CACHE_DIR"
+          echo "MISE_TRUSTED_CONFIG_PATHS=$MISE_TRUSTED_CONFIG_PATHS"
+          echo "MISE_YES=1"
+        } >>"$GITHUB_ENV"
         if [ ! -x "$home/bin/mise" ]; then
           tarball="$RUNNER_TEMP/mise.tar.gz"
           curl -fsSL --retry 3 -o "$tarball" \
@@ -91,8 +99,10 @@ runs:
           tar -x -z -f "$tarball" -C "$RUNNER_TEMP/mise-unpack"
           install -m 755 "$RUNNER_TEMP/mise-unpack/mise/bin/mise" "$home/bin/mise"
         fi
+        echo "$home/bin" >>"$GITHUB_PATH"
+        [ -n "$CI_KEYS" ] || exit 0
         # shellcheck disable=SC2086 # one key per word, on purpose
-        "$home/bin/mise" install --locked $CI_KEYS
+        MISE_LOCKED=1 "$home/bin/mise" install --locked $CI_KEYS
         # shellcheck disable=SC2086
         "$home/bin/mise" bin-paths $CI_KEYS >>"$GITHUB_PATH"
 
