@@ -5,7 +5,8 @@
 # and no pattern, a repo three levels down names the repos that share its
 # folder, the hook blocks a plan, a rule, a rule draft and a file the
 # repo's .claude/plan-scan.paths lists and passes everything else, a full scan
-# covers the same set, --promote moves only a clean draft, a project copy the
+# covers the same set, --promote moves only a clean draft and --replace puts
+# one only over an existing rule, a project copy the
 # project's settings run takes over from an installed one and checks its
 # recorded sha256, gitleaks' findings are
 # redacted, a folder named home or root is a path finding in an absolute path
@@ -181,6 +182,45 @@ test_promote_moves_a_clean_draft_only() {
   T_RC=0
   (cd "$repo" && bash "$SCAN" --promote nothing) >"$T/out" 2>&1 || T_RC=$?
   t_rc 2
+  T_RC=0
+  (cd "$repo" && bash "$SCAN" --promote) >"$T/out" 2>&1 || T_RC=$?
+  t_rc 2
+  t_out "--promote needs a rule name"
+}
+
+test_replace_updates_a_rule_with_a_clean_draft_only() {
+  fixture
+  mkdir -p "$repo/local/rules" "$repo/.claude/rules"
+  printf '%s\n' '# Old' >"$repo/.claude/rules/good.md"
+  printf '%s\n' '# Old' >"$repo/.claude/rules/draft.md"
+  cp "$clean" "$repo/local/rules/good.md"
+  cp "$plan" "$repo/local/rules/draft.md"
+  T_RC=0
+  (cd "$repo" && bash "$SCAN" --replace good.md) >"$T/out" 2>&1 || T_RC=$?
+  t_rc 0
+  t_out "replaced .claude/rules/good.md with its draft"
+  cmp -s "$clean" "$repo/.claude/rules/good.md" && [ ! -e "$repo/local/rules/good.md" ] ||
+    t_fail "good.md did not replace the rule"
+  T_RC=0
+  (cd "$repo" && bash "$SCAN" --replace draft) >"$T/out" 2>&1 || T_RC=$?
+  t_rc 1
+  t_out "draft.md:1: home path" "draft.md failed the scan"
+  [ -f "$repo/local/rules/draft.md" ] && [ "$(cat "$repo/.claude/rules/draft.md")" = '# Old' ] ||
+    t_fail "the refused draft touched the rule"
+  cp "$clean" "$repo/local/rules/new.md"
+  T_RC=0
+  (cd "$repo" && bash "$SCAN" --replace new) >"$T/out" 2>&1 || T_RC=$?
+  t_rc 2
+  t_out "no rule at .claude/rules/new.md to replace"
+  [ -f "$repo/local/rules/new.md" ] && [ ! -e "$repo/.claude/rules/new.md" ] || t_fail "--replace added a rule"
+  T_RC=0
+  (cd "$repo" && bash "$SCAN" --promote draft) >"$T/out" 2>&1 || T_RC=$?
+  t_rc 2
+  t_out "already exists; --replace updates it"
+  T_RC=0
+  (cd "$repo" && bash "$SCAN" --replace) >"$T/out" 2>&1 || T_RC=$?
+  t_rc 2
+  t_out "--replace needs a rule name"
 }
 
 test_a_project_copy_its_settings_run_takes_over() {

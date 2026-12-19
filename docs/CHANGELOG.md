@@ -4,6 +4,19 @@ What changed in this repository and the files it ships, newest first. A
 [roadmap](ROADMAP.md) item moves here when it is done, with what it left in
 force; nothing checks this file.
 
+## 2026-12-18
+
+### `plan-scan --replace` updates a promoted rule
+
+- Roadmap item 25 is closed: `plan-scan --replace NAME...` scans each rule
+  draft `local/rules/NAME.md` and moves one that passes over the existing
+  `.claude/rules/NAME.md`. A draft that fails stays, and the rule is left as
+  it was.
+- `--replace` refuses a name with no rule in `.claude/rules/`, and
+  `--promote` refuses one that already has a rule. Each error names the other
+  option.
+- `tests/plan_scan_test.sh` has a case for each.
+
 ## 2026-12-16
 
 ### A bump whose release file is unchanged lands
