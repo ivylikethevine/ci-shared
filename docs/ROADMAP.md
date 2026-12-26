@@ -22,7 +22,7 @@ finished item moves to [CHANGELOG.md](CHANGELOG.md).
   installs through mise here and in say-hi.
 - **Not run or not done:** a `Bump tools` run that moves the lock (item 13);
   a say-hi image scan that takes trivy's `ghcr.io` fallback under `block`;
-  the targets' own checks; `scripts/rulesets.sh diff` since the scheduled
+  the targets' own checks; `scripts/go.sh rulesets diff` since the scheduled
   `Sync` run's ruleset comparison last passed. One `Sync` run failed at say-hi
   with `invalid character 'u' looking for beginning of value`, after its
   drift line and before any pull request, and passed on the rerun. Its log
@@ -157,14 +157,11 @@ history) and 28 (say-hi's new Dockerfiles). Later: item 8, and the candidates
   both programs share; then `scripts/go/job-durations` and
   `scripts/go/retried-timeouts` in place of the Python that read the API, on
   the client `scripts/go/internal/gh`; then `scripts/go/near-census` in place
-  of `near_census.py`, the last Python in `scripts/`
+  of `near_census.py`, the last Python in `scripts/`; then
+  `scripts/go/rulesets` in place of `rulesets.sh`, with `internal/gh`'s
+  `Client` carrying a target's token; then `scripts/go/protection` in place
+  of `check_protection.sh`, which `sync_remote.sh` runs before it writes
   ([CHANGELOG](CHANGELOG.md)).
-- **Open in the template step:** `repos`' `carried` still refuses `&` and `\`
-  in a template value, for awk's `gsub`, which no longer renders; `%` stays
-  refused, since a row spells a space `%20`. A value holding `*`, `?` or `[`
-  is passed, and the scripts that split a row's pairs unquoted
-  (`ci_render "$path" $vars`) would glob it against the working directory.
-  A `shared:endif` with no block open is passed silently, as the awk did.
 - **Where it fits less:** the shared scripts in `files/.github/scripts/` (7,
   1,478 lines) run in every target's CI from a checkout, where a Go program
   needs a toolchain or a built binary on the runner; `files/.claude/plan-scan`
@@ -174,11 +171,11 @@ history) and 28 (say-hi's new Dockerfiles). Later: item 8, and the candidates
   (`checks.yml`'s `Checks` and `Coverage`, and `sync.yml`'s `Sync`) reach
   `proxy.golang.org`, added to their allow lists; `Canary` builds it too. The
   `ubuntu-26.04` image's software list has Go 1.25, 1.26 and 1.27; which one
-  is on `PATH` was not read, and `go.mod` asks for 1.25.
-- **Next, in this order:** `rulesets.sh`, `check_protection.sh` and
-  `sync_remote.sh` on `internal/gh`, which reads alone so far: the first
-  writes, so the client grows `-X`, `--input` and the per-target token the
-  sync mints.
+  is on `PATH` was not read, and `go.mod` asks for 1.25. `sync.yml`'s ruleset
+  comparison and protection check run `scripts/go.sh rulesets diff` and
+  `scripts/go.sh protection`, which no `Sync` run has yet.
+- **Next:** `sync_remote.sh`, which writes, so `internal/gh` grows `-X` and
+  `--input`.
 - **Verify first:** which of the scripts left after those are wrappers that
   stay bash; and whether `codeql.yml` should scan `go` here beside `actions`,
   which adds a required check to `rulesets/self.toml`.

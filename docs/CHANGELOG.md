@@ -6,6 +6,54 @@ force; nothing checks this file.
 
 ## 2026-12-26
 
+### `check_protection.sh` is a Go program
+
+- Roadmap item 35's sixth step: `scripts/go.sh protection [NAME...]` in place
+  of `scripts/check_protection.sh`, run by `sync.yml` and by
+  `sync_remote.sh` before it writes to a target. `internal/repos` holds what
+  it and `rulesets` share: the repositories covered, a choice of them by
+  name, and a target's token. `lib.sh` loses `ci_load_self` and `ci_covered`,
+  which only the two used.
+- Run against the bash over the suite's thirteen scenarios, both printed the
+  same lines and statuses but where an API call or a response failed: bash
+  put gh's or jq's own message before the reason, the program puts gh's
+  after it.
+- What differs: a response that is not JSON fails as "cannot read its
+  rules", not "unexpected rules response"; and the check no longer re-reads
+  each repository's slug and branch once `repos/` is read, which bash did
+  because it parsed the config program's printed rows. `internal/repos`
+  checks both as it reads them, in the same process, and the suite's invalid
+  config cases still fail closed.
+
+### `rulesets.sh` is a Go program
+
+- Roadmap item 35's fifth step: `scripts/go.sh rulesets render` and
+  `scripts/go.sh rulesets diff` in place of `scripts/rulesets.sh`, and
+  `sync.yml`'s ruleset comparison runs it. `internal/gh`'s `Client` runs `gh`
+  with a target's own token, as `ci_as_target` did; `lib.sh` loses
+  `ci_ruleset_values` and `ci_immutable_releases`, which only it used.
+- Run against the bash, both printed the same bytes for every target's and
+  this repository's main, dev and stable rulesets, and the same diff, `diff
+-u`'s own, in five of the suite's drift scenarios.
+- What differs: a ruleset or a list it cannot read names gh's reason after
+  its line; a ruleset it cannot render counts as one difference and the
+  target's others are still compared, where bash stopped the target; and a
+  key `rulesets/main.json` holds that the rendering does not know fails it,
+  where jq carried it through.
+
+### A template's blocks must close, and its values cannot glob
+
+- `template render` refuses a `shared:endif` with no block open, naming its
+  file and line, as it refuses a stray `shared:else`; the awk passed it, and
+  the blocks opened after it then dropped nothing. A block the file never
+  closes fails too, named at the innermost one's opening line, where the
+  awk dropped or kept the rest of the file by it.
+- A template value may no longer hold `*`, `?` or `[`: the scripts split a
+  row's pairs unquoted (`ci_render "$path" $vars`), where those match files
+  in the working directory. `%`, `&` and `\` stay refused.
+- No file in `files/` and no value in `repos/` breaks either rule: every
+  target's rendering and `scripts/go.sh config` still pass.
+
 ### `near_census.py` is a Go program
 
 - Roadmap item 35's fourth step: `scripts/go.sh near-census` in place of

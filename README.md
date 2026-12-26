@@ -59,8 +59,8 @@ them, or make the repository a target.
 | `scripts/canary.sh`            | runs each target's `canary` command on a clone of its sync branch with `files/` written in                                            |
 | `scripts/mise_lock.sh`         | writes or bumps the shared mise lock, or checks it and each target's rendering against mise's own                                     |
 | `scripts/sync_remote.sh`       | opens or updates a pull request per target through the GitHub API                                                                     |
-| `scripts/check_protection.sh`  | fails unless each target's `main` and `dev` are protected from its token                                                              |
-| `scripts/rulesets.sh`          | renders `rulesets/` for a target, or diffs it against the live rulesets                                                               |
+| `scripts/go/protection/`       | fails unless each target's `main` and `dev` are protected from its token                                                              |
+| `scripts/go/rulesets/`         | renders `rulesets/` for a target, or diffs it against the live rulesets                                                               |
 | `scripts/sync_prs.sh`          | reports each target's open sync pull request: its age and its checks                                                                  |
 | `scripts/own_files.sh`         | writes this repository's own copies of the shared files it uses                                                                       |
 | `scripts/apply_bumps.sh`       | edits the pins the version check reports behind, sha256s and locks included                                                           |
@@ -112,7 +112,7 @@ the sync never refreshes) and the targets holding none. On GitHub, the weekly
 `sync.yml` run's `scripts/sync_remote.sh --drift` fails for each target whose
 shared files differ from `files/` with no sync pull request open: one edited
 by hand, or whose pull request was closed unmerged. The same run's
-`scripts/rulesets.sh diff` fails for each target whose rulesets differ from
+`scripts/go.sh rulesets diff` fails for each target whose rulesets differ from
 `rulesets/`, and `scripts/sync_prs.sh` for each sync pull request with a failed
 check, no checks, or open over two weeks, so a shared file that breaks a target
 shows up here. The last is off until the repository variable `SYNC_PR_REPORT`
@@ -261,8 +261,8 @@ for an hour at most and revoked when the job ends. Nothing expires to renew.
   (`scripts/sync_prs.sh` reads the checks on the sync pull request, once
   `SYNC_PR_REPORT` turns it on); Metadata read is added automatically. No
   Administration permission: without it, GitHub hides a ruleset's
-  `bypass_actors`, which `scripts/rulesets.sh diff` then compares without, and
-  `scripts/check_protection.sh` reads the bypass that matters, the App's own.
+  `bypass_actors`, which `scripts/go.sh rulesets diff` then compares without, and
+  `scripts/go.sh protection` reads the bypass that matters, the App's own.
   Each mint step requests exactly these, so a permission granted to the App
   later reaches the tokens only once the steps request it too, and one the App
   lacks fails the mint.
@@ -283,7 +283,7 @@ it is no secret, and no sync writes with it.
 Contents write lets a token push any branch of its target, not just
 `ci-sync`. The rulesets on each target's `main` and `dev` keep it to pull
 requests, provided the App can bypass them only through a pull request; it is
-no bypass actor, so it cannot. `scripts/check_protection.sh` checks this and
+no bypass actor, so it cannot. `scripts/go.sh protection` checks this and
 fails closed on any error; `scripts/sync_remote.sh` runs it on each target
 before writing to it, and a target that fails gets nothing while the others
 still sync.
@@ -321,15 +321,15 @@ No review approval is required, so the repository owner merges their own pull
 requests; Scorecard's Branch-Protection check scores that 3/10, and a required
 approval would lift it to 8/10.
 
-`scripts/rulesets.sh render <name> main|dev|stable` prints a ruleset to import
+`scripts/go.sh rulesets render <name> main|dev|stable` prints a ruleset to import
 (_Settings → Rules → Rulesets → New ruleset → Import a ruleset_);
-`scripts/rulesets.sh diff [NAME...]` shows where the live ones differ, and
+`scripts/go.sh rulesets diff [NAME...]` shows where the live ones differ, and
 the weekly `sync.yml` run fails on any.
 
 This repository's own `main` is held to the same `main` ruleset, with the
 values in `rulesets/self.toml` (`render ci-shared main`), since a push to it
 opens a pull request in every target; its `dev` and tags are not. The weekly
-run reads it, and `scripts/check_protection.sh` checks its `main`, with the
+run reads it, and `scripts/go.sh protection` checks its `main`, with the
 job's own read-only token, passed as `SYNC_TOKEN_CI_SHARED`.
 
 Two repository settings sit beside the rulesets, set by hand in each
@@ -349,6 +349,6 @@ repository with an admin token:
   asset while the release is a draft and publish it last; `gh release create`
   with its assets does.
 
-`scripts/rulesets.sh diff` compares both, but GitHub shows them only to a
+`scripts/go.sh rulesets diff` compares both, but GitHub shows them only to a
 token with Administration read, which the sync App lacks: the weekly run
 names them as hidden, and a local run with an admin token compares them.

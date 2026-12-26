@@ -7,7 +7,7 @@
 # shellcheck source=./lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-# A fake gh answering what check_protection.sh and sync_remote.sh read and
+# A fake gh answering what scripts/go/protection and sync_remote.sh read and
 # write, its signing key, and targets a (two files, one in line already) and b
 # (one file). $T/listing.json is the base branch's tree; SCENARIO bends one
 # answer: unprotected, unprotected-a (owner/a alone), truncated, bad-blob,

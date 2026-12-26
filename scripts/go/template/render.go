@@ -44,6 +44,8 @@ var (
 
 	errElseOutside  = errors.New("shared:else outside a block")
 	errElseRepeated = errors.New("shared:else repeated in one block")
+	errEndOutside   = errors.New("shared:endif outside a block")
+	errUnclosed     = errors.New("block never closed by a shared:endif")
 )
 
 // isTemplate is whether the file's data carries a marker or __repo__.
@@ -81,19 +83,28 @@ func renderFile(root string, args []string) (string, error) {
 // render is the template's lines a target with those values keeps, its
 // values spelled out; name starts the line of a problem.
 func render(name string, data []byte, values map[string]string) (string, error) {
-	open := blocks{depth: none, drops: map[int]bool{}, turned: map[int]bool{}}
+	open := blocks{
+		depth: none, at: none, drops: map[int]bool{}, turned: map[int]bool{}, opened: map[int]int{},
+	}
 	keys := slices.Sorted(maps.Keys(values))
 	kept := []string{}
 
 	for index, line := range lines(data) {
+		open.at = index + firstLine
+
 		keep, err := open.read(line, values)
 		if err != nil {
-			return "", fmt.Errorf("%s:%d: %w", name, index+firstLine, err)
+			return "", fmt.Errorf("%s:%d: %w", name, open.at, err)
 		}
 
 		if keep {
 			kept = append(kept, spell(line, keys, values)+newline)
 		}
+	}
+
+	// the innermost block left open, at its opening line
+	if open.depth > none {
+		return "", fmt.Errorf("%s:%d: %w", name, open.opened[open.depth], errUnclosed)
 	}
 
 	return strings.Join(kept, ""), nil
@@ -121,14 +132,15 @@ func keeps(found []string, values map[string]string) bool {
 	return holds != (found[groupKind] == unless)
 }
 
-// blocks are the blocks open at a line, by depth from 1: whether each drops
-// its lines, and whether it has turned at its `shared:else`. An endif with no
-// block open takes depth below 0, and the blocks opened from there drop
-// nothing until depth is back above 0.
+// blocks are the blocks open at line at, by depth from 1: whether each drops
+// its lines, whether it has turned at its `shared:else`, and the line it
+// opened on.
 type blocks struct {
 	depth  int
+	at     int
 	drops  map[int]bool
 	turned map[int]bool
+	opened map[int]int
 }
 
 // read takes in the template's next line and is whether a target keeps it:
@@ -138,6 +150,7 @@ func (b *blocks) read(line string, values map[string]string) (bool, error) {
 		b.depth++
 		b.drops[b.depth] = !keeps(found, values)
 		b.turned[b.depth] = false
+		b.opened[b.depth] = b.at
 
 		return false, nil
 	}
@@ -147,6 +160,10 @@ func (b *blocks) read(line string, values map[string]string) (bool, error) {
 	}
 
 	if endMarker.MatchString(line) {
+		if b.depth == none {
+			return false, errEndOutside
+		}
+
 		b.depth--
 
 		return false, nil

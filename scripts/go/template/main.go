@@ -26,7 +26,8 @@
 // line, or `<!-- -->` in Markdown. A template spells a value __KEY__, and
 // `repo` is the target's name. The marker lines never reach the target, and a
 // VALUE's %20 is a space. A file with neither markers nor values prints as it
-// is; a `shared:else` outside a block, or a second one in a block, fails.
+// is; a `shared:else` or `shared:endif` outside a block, a second
+// `shared:else` in one, or a block the file never closes, fails.
 //
 // annotate prints the mise lock LOCK with each tool's entry inside the
 // markers its key has in the unrendered fragment FRAGMENT. It fails on a

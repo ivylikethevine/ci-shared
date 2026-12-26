@@ -38,16 +38,6 @@ ci_configs() {
   printf '%s\n' "$CI_CONFIGS"
 }
 
-# ci_load_self - reads rulesets/self.toml, this repository's own values in the
-# shared main ruleset, into CI_SELF (null without one), and its owner/name into
-# CI_SELF_REPO (empty without one). The rulesets and protection checks cover
-# this repository's main through it; the sync never reads it.
-ci_load_self() {
-  CI_SELF="$(CI_SHARED_DIR="$CI_SHARED_DIR" "$CI_SCRIPTS_DIR/go.sh" config --self)"
-  # shellcheck disable=SC2034 # the scripts read it
-  CI_SELF_REPO="$(jq -r '.repository // empty' <<<"$CI_SELF")"
-}
-
 # ci_tmpdir - makes CI_TMP, the one directory a script keeps its temporary
 # files in, removed with them when the script exits. -f: from a terminal rm
 # asks before each write-protected file, and a clone's packs are that.
@@ -61,14 +51,9 @@ ci_shared_paths() {
   (cd "$CI_SHARED_DIR/files" && find . -type f | sed 's|^\./||' | LC_ALL=C sort)
 }
 
-# the targets' entries and, once ci_load_self has run, this repository's
-ci_entries() {
-  ci_configs | jq -c --argjson s "${CI_SELF:-null}" '. + ([$s] - [null])'
-}
-
-# _ci_slugs <entries> [NAME...] - prints "owner/name branch" for each of the JSON
-# entries, or for each NAME given alone; branch is `-` for an entry with none.
-# Fails, naming them, when a NAME is not among them.
+# _ci_slugs <entries> [NAME...] - prints "owner/name branch" for each of the
+# JSON entries, or for each NAME given alone. Fails, naming them, when a NAME is
+# not among them.
 _ci_slugs() {
   local entries=$1 unknown
   shift
@@ -78,16 +63,7 @@ _ci_slugs() {
     return 1
   fi
   jq -r '.[] | select($ARGS.positional == [] or (.name | IN($ARGS.positional[])))
-    | "\(.repository) \(.sync_branch // "-")"' --args "$@" <<<"$entries"
-}
-
-# ci_covered [NAME...] - prints a row per repository the rulesets and
-# protection checks cover: ci_repos' rows, then "owner/name -" for this
-# repository. Fails as ci_repos does on a NAME that is neither.
-ci_covered() {
-  local entries
-  entries="$(ci_entries)" || return 1
-  _ci_slugs "$entries" "$@"
+    | "\(.repository) \(.sync_branch)"' --args "$@" <<<"$entries"
 }
 
 # ci_repos [NAME...] - prints "owner/name branch" for each target, or for each
@@ -203,15 +179,14 @@ ci_as_target() {
   set -e
 }
 
-# ci_entry <name> - prints target <name>'s entry, or this repository's, as JSON;
-# fails, naming it, when there is none
+# ci_entry <name> - prints target <name>'s entry as JSON; fails, naming it,
+# when there is none
 ci_entry() {
-  ci_entries | jq -ec --arg n "$1" 'first(.[] | select(.name == $n)) // error("no target \($n)")'
+  ci_configs | jq -ec --arg n "$1" 'first(.[] | select(.name == $n)) // error("no target \($n)")'
 }
 
 # ci_token_secret <name> - prints the name of the secret holding target
-# <name>'s sync token, SYNC_TOKEN_<NAME>; for this repository, the variable
-# its own read-only token is passed in.
+# <name>'s sync token, SYNC_TOKEN_<NAME>.
 ci_token_secret() {
   ci_entry "$1" | jq -r .token_secret
 }
@@ -230,18 +205,6 @@ ci_token() {
     echo "no token: $var is not set" >&2
     return 1
   fi
-}
-
-# ci_ruleset_values <name> - prints the JSON values target <name>, or this
-# repository, gives the shared main ruleset.
-ci_ruleset_values() {
-  ci_entry "$1" | jq -ec .rulesets.main
-}
-
-# ci_immutable_releases <name> - prints true or false: whether <name>'s
-# releases should be immutable.
-ci_immutable_releases() {
-  ci_entry "$1" | jq -r .immutable_releases
 }
 
 # ci_is_template <path> - files/<path> carries a shared: marker or `__repo__`

@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# scripts/check_protection.sh against a fake GitHub: it passes only targets
-# whose main and dev are fully protected from the token, and fails closed on
-# every API error, odd response, unknown bypass level, missing branch, missing
-# token, invalid config and failed command, reading each target with its own
-# token.
+# scripts/go/protection against a fake GitHub: it passes only targets whose
+# main and dev are fully protected from the token, and fails closed on every
+# API error, odd response, unknown bypass level, missing branch, missing token
+# and invalid config, reading each target with its own token.
 # shellcheck disable=SC2329 # t_main calls the test_* functions by name
 # shellcheck source=./lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -58,7 +57,7 @@ EOF
 
 # check <0|1> [scenario] - one run against owner/repo on dev
 check() {
-  t_run env SCENARIO="${2:-pass}" GH_TOKEN=fake "$SCRIPTS/check_protection.sh"
+  t_run env SCENARIO="${2:-pass}" GH_TOKEN=fake "$SCRIPTS/go.sh" protection
   t_rc "$1"
 }
 
@@ -99,7 +98,7 @@ test_fails_each_bent_answer() {
 test_fails_without_a_token() {
   fake_github
   t_target repo dev
-  t_run "$SCRIPTS/check_protection.sh"
+  t_run "$SCRIPTS/go.sh" protection
   t_rc 1
   t_out "::error title=protection owner/repo::no token: SYNC_TOKEN_REPO is not set"
   t_not_logged .
@@ -109,17 +108,17 @@ test_reads_each_target_with_its_own_token() {
   fake_github
   t_target repo dev
   t_target other-repo dev
-  t_run env GH_TOKEN=shared SYNC_TOKEN_REPO=own "$SCRIPTS/check_protection.sh"
+  t_run env GH_TOKEN=shared SYNC_TOKEN_REPO=own "$SCRIPTS/go.sh" protection
   t_rc 0
   t_eq "$(cut -d' ' -f1 "$T/tokens.log" | sort -u | tr '\n' ' ')" "own shared " "the tokens used"
   t_in "$T/tokens.log" 'own repos/owner/repo/'
   t_not_in "$T/tokens.log" 'own repos/owner/other-repo/'
   : >"$T/tokens.log"
-  t_run env SYNC_TOKEN_OTHER_REPO=o "$SCRIPTS/check_protection.sh" other-repo
+  t_run env SYNC_TOKEN_OTHER_REPO=o "$SCRIPTS/go.sh" protection other-repo
   t_rc 0
   t_out "owner/other-repo dev: protected"
   t_no_out "owner/repo "
-  t_run env GH_TOKEN=t "$SCRIPTS/check_protection.sh" nope
+  t_run env GH_TOKEN=t "$SCRIPTS/go.sh" protection nope
   t_rc 1
   t_out "repos/ has no target nope"
 }
@@ -129,18 +128,18 @@ test_checks_its_own_main_alone() {
   fake_github
   t_target repo dev
   t_self own </dev/null
-  t_run env GH_TOKEN=shared SYNC_TOKEN_OWN=o "$SCRIPTS/check_protection.sh"
+  t_run env GH_TOKEN=shared SYNC_TOKEN_OWN=o "$SCRIPTS/go.sh" protection
   t_rc 0
   t_out "owner/repo dev: protected" "owner/own main: protected"
   t_no_out "owner/own dev"
   t_in "$T/tokens.log" "o repos/owner/own/rules/branches/main?per_page=100"
   t_not_logged owner/own/.*dev
   : >"$T/tokens.log"
-  t_run env GH_TOKEN=t "$SCRIPTS/check_protection.sh" own
+  t_run env GH_TOKEN=t "$SCRIPTS/go.sh" protection own
   t_rc 0
   t_out "owner/own main: protected"
   t_not_in "$T/tokens.log" owner/repo/
-  t_run env GH_TOKEN=t SCENARIO=main-unprotected "$SCRIPTS/check_protection.sh" own repo
+  t_run env GH_TOKEN=t SCENARIO=main-unprotected "$SCRIPTS/go.sh" protection own repo
   t_rc 1
   t_out "::error title=protection owner/own main::lacks non_fast_forward, pull_request" \
     "::error title=protection owner/repo main::"
@@ -172,53 +171,6 @@ files = ["nope"]'; do
   check 1
   t_out "repos/repo_2.toml: its token secret SYNC_TOKEN_REPO_2 is also repos/repo-2.toml's"
   t_not_logged .
-}
-
-# Rows scripts/go/config would refuse, and an empty list, through a stand-in
-# for it, which a `go` that builds nothing leaves in place: the check does not
-# lean on config alone for what it lets the sync write.
-test_refuses_rows_config_would_have() {
-  fake_github
-  echo '#!/usr/bin/env bash' | t_fake go
-  export CI_GO_BIN="$T/bin"
-  t_fake config <<'EOF'
-#!/usr/bin/env bash
-case $* in *--self*) echo null ;; *) cat "$T/config.json" ;; esac
-EOF
-  echo '[]' >"$T/config.json"
-  check 1
-  t_out "repos/ lists no targets"
-  # `-` marks this repository's row alone, and there is none
-  jq -n '[{name: "repo", token_secret: "SYNC_TOKEN_REPO", repository: "owner/repo", sync_branch: "dev"},
-    {repository: "not a slug", sync_branch: "dev"},
-    {repository: "owner/x", sync_branch: "dev extra"},
-    {repository: "owner/y", sync_branch: "release"},
-    {repository: "owner/z", sync_branch: "-"}]' >"$T/config.json"
-  check 1
-  t_out "owner/repo dev: protected" \
-    "target 'not a slug dev' is not 'owner/name main|dev'" \
-    "target 'owner/x dev extra' is not" "target 'owner/y release' is not" "target 'owner/z -' is not"
-}
-
-# A jq that fails where its pattern matches the program, the real one
-# otherwise: a command failing mid-check fails the branch.
-test_fails_closed_when_a_command_fails() {
-  local real
-  real="$(command -v jq)"
-  fake_github
-  t_target repo dev
-  t_fake jq <<EOF
-#!/usr/bin/env bash
-case "\$*" in *"\$JQ_FAIL"*) [ -z "\$JQ_FAIL" ] || exit 5 ;; esac
-exec "$real" "\$@"
-EOF
-  # shellcheck disable=SC2016 # literal text
-  t_run env JQ_FAIL='$h + [' GH_TOKEN=fake "$SCRIPTS/check_protection.sh"
-  t_rc 1
-  t_out "cannot read ruleset 1's rules"
-  t_run env JQ_FAIL='join(" or ")' GH_TOKEN=fake "$SCRIPTS/check_protection.sh"
-  t_rc 1
-  t_out "cannot compare its rules"
 }
 
 t_main

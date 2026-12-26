@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"os/exec"
 	"regexp"
 	"strings"
@@ -44,21 +45,19 @@ type answer struct {
 	err    error
 }
 
-func call(endpoint string) answer {
-	var stdout, stderr bytes.Buffer
-
-	//nolint:gosec // gh's own argument: no shell reads the endpoint
-	cmd := exec.CommandContext(context.Background(), "gh", "api", endpoint)
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-	err := cmd.Run()
-
-	return answer{body: stdout.Bytes(), reason: strings.TrimSpace(stderr.String()), err: err}
+// Client calls gh with a token of its own as GH_TOKEN, or, with none, as the
+// environment has it.
+type Client struct {
+	Token string
 }
 
+// Get decodes the answer to a GET of the endpoint into the value, with the
+// environment's token.
+func Get(endpoint string, into any) error { return Client{Token: ""}.Get(endpoint, into) }
+
 // Get decodes the answer to a GET of the endpoint into the value.
-func Get(endpoint string, into any) error {
-	got := call(endpoint)
+func (c Client) Get(endpoint string, into any) error {
+	got := c.call(endpoint)
 	for _, delay := range []time.Duration{firstRetry, secondRetry} {
 		if got.err == nil || !serverError.MatchString(got.reason) {
 			break
@@ -66,7 +65,7 @@ func Get(endpoint string, into any) error {
 
 		time.Sleep(delay)
 
-		got = call(endpoint)
+		got = c.call(endpoint)
 	}
 
 	if got.err != nil {
@@ -79,6 +78,28 @@ func Get(endpoint string, into any) error {
 	}
 
 	return nil
+}
+
+// environment is what gh runs with: nil keeps the program's own.
+func (c Client) environment() []string {
+	if c.Token == "" {
+		return nil
+	}
+
+	return append(os.Environ(), "GH_TOKEN="+c.Token)
+}
+
+func (c Client) call(endpoint string) answer {
+	var stdout, stderr bytes.Buffer
+
+	//nolint:gosec // gh's own argument: no shell reads the endpoint
+	cmd := exec.CommandContext(context.Background(), "gh", "api", endpoint)
+	cmd.Env = c.environment()
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	err := cmd.Run()
+
+	return answer{body: stdout.Bytes(), reason: strings.TrimSpace(stderr.String()), err: err}
 }
 
 // Pages is every item of the listing at path, read a page at a time: each

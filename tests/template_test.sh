@@ -132,6 +132,18 @@ test_render_refuses_a_bad_call() {
   printf '# shared:if a\n# shared:else\n# shared:else\n# shared:endif\n' | t_shared twice.txt
   template render twice.txt a=1
   failed 1 "$T/tree/files/twice.txt:3: shared:else repeated in one block"
+  # an endif past the last block, though a block opens after it
+  printf '# shared:if a\n# shared:endif\n<!-- shared:endif -->\n# shared:if a\n' | t_shared ended.txt
+  template render ended.txt a=1
+  failed 1 "$T/tree/files/ended.txt:3: shared:endif outside a block"
+  # the innermost block left open is named at its opening line
+  printf '# shared:if a\nx\n<!-- shared:unless b -->\ny\n# shared:endif\n# shared:if c\n' |
+    t_shared open.txt
+  template render open.txt a=1
+  failed 1 "$T/tree/files/open.txt:6: block never closed by a shared:endif"
+  printf '# shared:if a\n# shared:if b\n# shared:endif\n' | t_shared outer.txt
+  template render outer.txt
+  failed 1 "$T/tree/files/outer.txt:1: block never closed by a shared:endif"
 }
 
 test_strip_drops_the_comment_markers() {

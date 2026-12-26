@@ -166,7 +166,7 @@ func (f file) templateValues(label string, data table) map[string]string {
 
 		value, ok := data[key].(string)
 		if !ok || !carried(value) {
-			f.problemf(`%s.%s must be a string of single-spaced words without %%, & or \`,
+			f.problemf(`%s.%s must be a string of single-spaced words without %%, &, \, *, ? or [`,
 				label, key)
 		}
 
@@ -177,13 +177,14 @@ func (f file) templateValues(label string, data table) map[string]string {
 }
 
 // carried is whether a template's value is single-spaced words ci_rows can
-// carry: it spells a space %20, so none holds a %, and awk's gsub reads & and
-// \ in a replacement, so none holds those either.
+// carry: it spells a space %20, so none holds a %; the scripts split a row's
+// pairs unquoted, where *, ? and [ would match files; and & and \, which a
+// replacement may read as its own syntax, stay out of every value.
 func carried(value string) bool {
 	return !slices.ContainsFunc(strings.Split(value, " "), func(word string) bool {
 		return word == "" || strings.ContainsFunc(word, func(char rune) bool {
 			return unicode.IsSpace(char) || unicode.IsControl(char) ||
-				strings.ContainsRune(`%&\`, char)
+				strings.ContainsRune(`%&\*?[`, char)
 		})
 	})
 }

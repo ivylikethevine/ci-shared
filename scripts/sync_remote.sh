@@ -17,7 +17,7 @@
 # whose pull request was closed unmerged. Each target is written with its own token,
 # SYNC_TOKEN_<NAME> (else GH_TOKEN, for a local run), which needs Contents,
 # Pull requests and Workflows read/write on that target alone. Before writing
-# to a target, check_protection.sh runs on it, and a target that fails gets
+# to a target, scripts/go/protection runs on it, and a target that fails gets
 # nothing. Exits with the number of repositories that failed or drifted. When
 # GITHUB_STEP_SUMMARY is set (an Actions job), a Markdown section per target
 # saying what it got, file by file, is appended to it.
@@ -194,7 +194,7 @@ sync_repo() {
 # own token, then syncs it; a target that fails the check stops only its own
 # writes
 sync_target() {
-  if [ "$dry" = 0 ] && ! "$CI_SCRIPTS_DIR/check_protection.sh" "${1#*/}"; then
+  if [ "$dry" = 0 ] && ! "$CI_SCRIPTS_DIR/go.sh" protection "${1#*/}"; then
     echo "${1#*/}: branch protection failed the check; nothing was written"
     return 1
   fi

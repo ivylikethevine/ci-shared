@@ -107,7 +107,7 @@ EOF
     "repos/two.toml: templates.'b' must be a table" \
     "repos/two.toml: templates.'a' key 'bad-key' is not letters and _" \
     "repos/two.toml: templates.'a'.repo is set by the sync, from the file's name" \
-    "repos/two.toml: templates.'a'.k must be a string of single-spaced words without %, & or \\" \
+    "repos/two.toml: templates.'a'.k must be a string of single-spaced words without %, &, \\, *, ? or [" \
     "repos/two.toml: rulesets: unknown key 'other'" \
     "repos/two.toml: rulesets.main must be a table" \
     "repos/three.toml: rulesets.main: unknown key 'extra'" \
@@ -170,6 +170,8 @@ skip = 1
 bad-key = "v"
 repo = "x"
 k = "50%"
+glob = "docs/*.md"
+range = "[ab]"
 EOF
   t_target four dev
   echo 'values = "x"' | t_toml four
@@ -187,7 +189,9 @@ EOF
     "repos/three.toml: skip must be a list of paths" \
     "repos/three.toml: values key 'bad-key' is not letters and _" \
     "repos/three.toml: values.repo is set by the sync, from the file's name" \
-    "repos/three.toml: values.k must be a string of single-spaced words without %, & or \\" \
+    "repos/three.toml: values.k must be a string of single-spaced words without %, &, \\, *, ? or [" \
+    "repos/three.toml: values.glob must be a string of single-spaced words without %, &, \\, *, ? or [" \
+    "repos/three.toml: values.range must be a string of single-spaced words without %, &, \\, *, ? or [" \
     "repos/four.toml: values must be a table" \
     "repos/five.toml: templates.'a'.k is set in values too"
   # an unreadable base file fails the run too
