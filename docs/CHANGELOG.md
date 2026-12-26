@@ -4,6 +4,14 @@ What changed in this repository and the files it ships, newest first. A
 [roadmap](ROADMAP.md) item moves here when it is done, with what it left in
 force; nothing checks this file.
 
+## 2026-12-25
+
+### A run stops its processes by PID
+
+- `files/.claude/rules/runs-own-their-ports.md` has a script's cleanup stop
+  each process by the PID it recorded, where it said to stop the process
+  groups: a signal to a group can reach a process the script did not start.
+
 ## 2026-12-18
 
 ### `plan-scan --replace` updates a promoted rule
