@@ -37,39 +37,43 @@ them, or make the repository a target.
 
 ## Layout
 
-| Path                          | Holds                                                                                                                                 |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `files/`                      | the master copies, at the path they have in a target                                                                                  |
-| `repos/<name>.toml`           | one target: its repository, sync branch, files, template and ruleset values                                                           |
-| `repos/_<group>.toml`         | a group of files; a target takes `_base` with `base = true`, or a list with `base = ["_base", "_images"]`, less its `skip`            |
-| `USAGE.md`                    | each file against the repositories receiving it, written from `repos/`                                                                |
-| `scripts/check.sh`            | the shipped checks, run over this repository and `files/`                                                                             |
-| `scripts/go.sh`               | builds and runs one of the Go programs in `scripts/go/`, the module `scripts/go.mod`                                                  |
-| `scripts/go/config/`          | validates `repos/` and prints it as JSON, for the scripts to read                                                                     |
-| `scripts/go/template/`        | lists the paths each target receives, renders a file as a target receives it, and carries the mise lock's markers                     |
-| `scripts/go/internal/repos/`  | reads and validates `repos/` and `rulesets/self.toml` for the programs                                                                |
-| `scripts/usage.sh`            | writes `USAGE.md`; `--check` fails when it is stale                                                                                   |
-| `scripts/census.sh`           | groups the CI and tooling files local checkouts share by content, to find drift                                                       |
-| `scripts/sync_local.sh`       | copies `files/` into the checkouts beside this one                                                                                    |
-| `scripts/canary.sh`           | runs each target's `canary` command on a clone of its sync branch with `files/` written in                                            |
-| `scripts/mise_lock.sh`        | writes or bumps the shared mise lock, or checks it and each target's rendering against mise's own                                     |
-| `scripts/sync_remote.sh`      | opens or updates a pull request per target through the GitHub API                                                                     |
-| `scripts/check_protection.sh` | fails unless each target's `main` and `dev` are protected from its token                                                              |
-| `scripts/rulesets.sh`         | renders `rulesets/` for a target, or diffs it against the live rulesets                                                               |
-| `scripts/sync_prs.sh`         | reports each target's open sync pull request: its age and its checks                                                                  |
-| `scripts/own_files.sh`        | writes this repository's own copies of the shared files it uses                                                                       |
-| `scripts/apply_bumps.sh`      | edits the pins the version check reports behind, sha256s and locks included                                                           |
-| `scripts/bump_pr.sh`          | opens or updates the pull request holding those edits                                                                                 |
-| `scripts/stale_pins.sh`       | lists the `uses:` pins in the targets' own workflows that differ from `files/`'s                                                      |
-| `scripts/bump_pins.sh`        | moves a target's own `uses:` pins to `files/`'s, or to pins given                                                                     |
-| `docs/SECURITY.md`            | what is in scope here and how to report a vulnerability privately                                                                     |
-| `rulesets/`                   | the rulesets every target shares, in GitHub's import format                                                                           |
-| `rulesets/self.toml`          | this repository's own values in the shared `main` ruleset                                                                             |
-| `tests/`                      | a suite per script, run side by side against fixtures and a fake `gh`                                                                 |
-| `requirements-dev.in`         | the Python dev tools (constricter, pip-audit, reuse, and coverage.py from `requirements-coverage.in`); each `.txt` is its hashed lock |
-| `pyproject.toml`              | those tools' settings                                                                                                                 |
-| `.golangci.yml`               | golangci-lint's settings for the Go in `scripts/`                                                                                     |
-| `.github/workflows/`          | `sync.yml`, `checks.yml`, `bump-tools.yml` and copies of four shared ones                                                             |
+| Path                           | Holds                                                                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `files/`                       | the master copies, at the path they have in a target                                                                                  |
+| `repos/<name>.toml`            | one target: its repository, sync branch, files, template and ruleset values                                                           |
+| `repos/_<group>.toml`          | a group of files; a target takes `_base` with `base = true`, or a list with `base = ["_base", "_images"]`, less its `skip`            |
+| `USAGE.md`                     | each file against the repositories receiving it, written from `repos/`                                                                |
+| `scripts/check.sh`             | the shipped checks, run over this repository and `files/`                                                                             |
+| `scripts/go.sh`                | builds and runs one of the Go programs in `scripts/go/`, the module `scripts/go.mod`                                                  |
+| `scripts/go/config/`           | validates `repos/` and prints it as JSON, for the scripts to read                                                                     |
+| `scripts/go/template/`         | lists the paths each target receives, renders a file as a target receives it, and carries the mise lock's markers                     |
+| `scripts/go/job-durations/`    | measures how long each job takes when it passes, to size `timeout-minutes`                                                            |
+| `scripts/go/retried-timeouts/` | logs each job that timed out and passed when rerun, under `local/`                                                                    |
+| `scripts/go/internal/repos/`   | reads and validates `repos/` and `rulesets/self.toml` for the programs                                                                |
+| `scripts/go/internal/gh/`      | reads GitHub's API through `gh api`, a page at a time, trying a 5xx again                                                             |
+| `scripts/go/internal/cli/`     | the flags and the line-at-a-time output the programs that run long share                                                              |
+| `scripts/usage.sh`             | writes `USAGE.md`; `--check` fails when it is stale                                                                                   |
+| `scripts/census.sh`            | groups the CI and tooling files local checkouts share by content, to find drift                                                       |
+| `scripts/sync_local.sh`        | copies `files/` into the checkouts beside this one                                                                                    |
+| `scripts/canary.sh`            | runs each target's `canary` command on a clone of its sync branch with `files/` written in                                            |
+| `scripts/mise_lock.sh`         | writes or bumps the shared mise lock, or checks it and each target's rendering against mise's own                                     |
+| `scripts/sync_remote.sh`       | opens or updates a pull request per target through the GitHub API                                                                     |
+| `scripts/check_protection.sh`  | fails unless each target's `main` and `dev` are protected from its token                                                              |
+| `scripts/rulesets.sh`          | renders `rulesets/` for a target, or diffs it against the live rulesets                                                               |
+| `scripts/sync_prs.sh`          | reports each target's open sync pull request: its age and its checks                                                                  |
+| `scripts/own_files.sh`         | writes this repository's own copies of the shared files it uses                                                                       |
+| `scripts/apply_bumps.sh`       | edits the pins the version check reports behind, sha256s and locks included                                                           |
+| `scripts/bump_pr.sh`           | opens or updates the pull request holding those edits                                                                                 |
+| `scripts/stale_pins.sh`        | lists the `uses:` pins in the targets' own workflows that differ from `files/`'s                                                      |
+| `scripts/bump_pins.sh`         | moves a target's own `uses:` pins to `files/`'s, or to pins given                                                                     |
+| `docs/SECURITY.md`             | what is in scope here and how to report a vulnerability privately                                                                     |
+| `rulesets/`                    | the rulesets every target shares, in GitHub's import format                                                                           |
+| `rulesets/self.toml`           | this repository's own values in the shared `main` ruleset                                                                             |
+| `tests/`                       | a suite per script, run side by side against fixtures and a fake `gh`                                                                 |
+| `requirements-dev.in`          | the Python dev tools (constricter, pip-audit, reuse, and coverage.py from `requirements-coverage.in`); each `.txt` is its hashed lock |
+| `pyproject.toml`               | those tools' settings                                                                                                                 |
+| `.golangci.yml`                | golangci-lint's settings for the Go in `scripts/`                                                                                     |
+| `.github/workflows/`           | `sync.yml`, `checks.yml`, `bump-tools.yml` and copies of four shared ones                                                             |
 
 A file belongs here once two targets hold it byte-identical, or when it is a
 kind of file any repository may carry, such as a common config or an agent rule

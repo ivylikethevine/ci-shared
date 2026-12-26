@@ -49,6 +49,10 @@ linters:
           json: snake
     staticcheck:
       checks: ["all"]
+    wrapcheck:
+      # the module's own packages, whose errors already say what failed
+      ignore-package-globs:
+        - ci-shared/scripts/go/internal/*
     errcheck:
       check-type-assertions: true
       check-blank: true

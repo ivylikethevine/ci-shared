@@ -154,7 +154,9 @@ history) and 28 (say-hi's new Dockerfiles). Later: item 8, and the candidates
   `tests/coverage.sh`; then `scripts/go/template` in place of the awk and jq
   in `lib.sh`'s `ci_rows`, `ci_is_template` and `ci_render` and
   `mise_lock.sh`'s marker pass, on `scripts/go/internal/repos`, the reader
-  both programs share ([CHANGELOG](CHANGELOG.md)).
+  both programs share; then `scripts/go/job-durations` and
+  `scripts/go/retried-timeouts` in place of the Python that read the API, on
+  the client `scripts/go/internal/gh` ([CHANGELOG](CHANGELOG.md)).
 - **Open in the template step:** `repos`' `carried` still refuses `&` and `\`
   in a template value, for awk's `gsub`, which no longer renders; `%` stays
   refused, since a row spells a space `%20`. A value holding `*`, `?` or `[`
@@ -171,10 +173,10 @@ history) and 28 (say-hi's new Dockerfiles). Later: item 8, and the candidates
   `proxy.golang.org`, added to their allow lists; `Canary` builds it too. The
   `ubuntu-26.04` image's software list has Go 1.25, 1.26 and 1.27; which one
   is on `PATH` was not read, and `go.mod` asks for 1.25.
-- **Next, in this order:** the Python that reads the API (`gh_api.py`,
-  `job_durations.py`, `retried_timeouts.py`) and `near_census.py`; then
-  `rulesets.sh`, `check_protection.sh` and `sync_remote.sh` on the same API
-  client.
+- **Next, in this order:** `near_census.py`, the last Python in `scripts/`,
+  whose scores come from `difflib.SequenceMatcher` and need its matching
+  ported to print the same ratios; then `rulesets.sh`, `check_protection.sh`
+  and `sync_remote.sh` on `internal/gh`, which reads alone so far.
 - **Verify first:** which of the scripts left after those are wrappers that
   stay bash; and whether `codeql.yml` should scan `go` here beside `actions`,
   which adds a required check to `rulesets/self.toml`.

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# scripts/retried_timeouts.py: tells a timeout from another cancel by its
-# annotation, counts retries without copied jobs, appends each new job once,
-# and reads past the runs search limit, a second page and a 5xx.
+# scripts/go/retried-timeouts: tells a timeout from another cancel by its
+# annotation, counts retries without copied jobs, appends each new job once in
+# the log's spelling, and reads past the runs search limit, a second page and a
+# 5xx.
 # shellcheck disable=SC2329 # t_main calls the test_* functions by name
 # shellcheck source=./lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -67,7 +68,7 @@ EOF
 }
 
 scan() {
-  t_run "$SCRIPTS/retried_timeouts.py" --log "$T/log/x.jsonl" "$@"
+  t_run "$SCRIPTS/go.sh" retried-timeouts --log "$T/log/x.jsonl" "$@"
 }
 
 test_logs_each_timeout_that_passed_within_the_retries() {
@@ -154,19 +155,25 @@ user/repos*)
   reply '[{"name":"a","full_name":"owner/a","fork":false,"archived":false},
     {"name":"b","full_name":"owner/b","fork":false,"archived":false},
     {"name":"c","full_name":"owner/c","fork":false,"archived":false},
-    {"name":"d","full_name":"owner/d","fork":false,"archived":false}]' ;;
+    {"name":"d","full_name":"owner/d","fork":false,"archived":false},
+    {"name":"e","full_name":"owner/e","fork":false,"archived":false}]' ;;
 repos/owner/a/*) fail "HTTP 403: no" ;;
 repos/owner/b/*) fail "HTTP 502: down" ;;
 repos/owner/c/*per_page=1)
   if first_call flaked; then fail "HTTP 502: once"; fi
   reply '{"total_count":0}' ;;
+# a span to halve, whose first half cannot be read
+repos/owner/e/*per_page=1)
+  if first_call halved; then reply '{"total_count":1001}'; else fail "HTTP 404: half"; fi ;;
 *per_page=1) reply '{"total_count":0}' ;;
 *) reply '{"workflow_runs":[]}' ;;
 esac
 EOF
   scan --since 2026-10-01
   t_rc 1
-  t_out 'HTTP 403: no' 'HTTP 502: down' 'owner/c: 0 retried runs of 0' 'owner/d: 0 retried runs of 0'
+  t_out 'HTTP 403: no' 'HTTP 502: down' 'owner/c: 0 retried runs of 0' 'owner/d: 0 retried runs of 0' \
+    'HTTP 404: half'
+  t_no_out 'owner/e: '
   # the 403 once, the persistent 502 three times, the passing retry twice
   t_eq "$(grep -c 'repos/owner/a/' "$GH_LOG")" 1 "403 tries"
   t_eq "$(grep -c 'repos/owner/b/' "$GH_LOG")" 3 "502 tries"
@@ -177,20 +184,24 @@ test_an_unreadable_run_does_not_stop_its_repo() {
   t_fake_gh <<EOF
 case \$ep in
 user/repos*) reply '[$REPO_A]' ;;
-*actions/runs\?*per_page=1) reply '{"total_count":2}' ;;
+*actions/runs\?*per_page=1) reply '{"total_count":3}' ;;
 *actions/runs\?*)
   reply '{"workflow_runs":[
     {"id":1,"name":"CI","event":"push","head_branch":"dev","head_sha":"abc","html_url":"https://x/1","run_attempt":2},
-    {"id":2,"name":"CI","event":"push","head_branch":"dev","head_sha":"abc","html_url":"https://x/2","run_attempt":2}]}' ;;
+    {"id":2,"name":"CI","event":"push","head_branch":"dev","head_sha":"abc","html_url":"https://x/2","run_attempt":2},
+    {"id":3,"name":"CI","event":"push","head_branch":"dev","head_sha":"abc","html_url":"https://x/3","run_attempt":2}]}' ;;
 *runs/1/attempts/*) fail "HTTP 403: run one" ;;
 *runs/2/attempts/1/*) reply '{"jobs":[$(job 11 one 1 cancelled 0 10)]}' ;;
 *runs/2/attempts/2/*) reply '{"jobs":[$(job 12 one 2 success 20 21)]}' ;;
+*runs/3/attempts/1/*) reply '{"jobs":[$(job 31 one 1 cancelled 0 10)]}' ;;
+*runs/3/attempts/2/*) reply '{"jobs":[$(job 32 one 2 success 20 21)]}' ;;
+*check-runs/31/annotations*) fail "HTTP 403: notes" ;;
 *annotations*) reply '[{"message":"The job has exceeded the maximum execution time of 10m0s"}]' ;;
 esac
 EOF
   scan --since 2026-10-01
   t_rc 1
-  t_out 'HTTP 403: run one'
+  t_out 'HTTP 403: run one' 'HTTP 403: notes'
   t_eq "$(jq -r .run_id "$T/log/x.jsonl")" 2 "logged run"
 }
 
@@ -206,6 +217,83 @@ EOF
   scan
   t_rc 1
   t_out 'HTTP 401: bad credentials'
+}
+
+# The log's line is json.dumps's spelling: ASCII alone, ", " and ": " between
+# fields, minutes with their decimal. A 3-second failure rounds up to 0.1, and
+# a pass that never recorded its end counts to its start.
+test_the_log_spells_an_entry_as_json_dumps_does() {
+  t_fake_gh <<'EOF'
+case $ep in
+user/repos*) reply "[$REPO_A]" ;;
+*actions/runs\?*per_page=1) reply '{"total_count":1}' ;;
+*actions/runs\?*)
+  reply '{"workflow_runs":[{"id":1,"name":"Cé","event":"push","head_branch":"d","head_sha":"s","html_url":"u","run_attempt":2}]}' ;;
+*attempts/1/*)
+  reply '{"jobs":[{"id":11,"name":"j😀","run_attempt":1,"conclusion":"cancelled","labels":[],
+    "started_at":"2026-10-01T00:00:00Z","completed_at":"2026-10-01T00:00:03Z","steps":[]}]}' ;;
+*attempts/2/*)
+  reply '{"jobs":[{"id":12,"name":"j😀","run_attempt":2,"conclusion":"success","labels":["x","y"],
+    "started_at":"2026-10-01T00:01:00Z","completed_at":null,"steps":[]}]}' ;;
+*annotations*)
+  reply '[{"message":"The job has exceeded the maximum execution time é😀\t\u0001\u007f\"\\ \n\r\b\f /"}]' ;;
+esac
+EOF
+  scan --since 2026-10-01
+  t_rc 0
+  # b is a backslash: each escape below is spelled with it
+  local b=\\ e s
+  e="${b}u00e9" s="${b}ud83d${b}ude00"
+  t_file "$T/log/x.jsonl" "$(
+    printf '{"repository": "owner/a", "run_id": 1, "workflow": "C%s", "job": "j%s",' "$e" "$s"
+    printf ' "job_id": 11, "event": "push", "branch": "d", "sha": "s", "runner": "",'
+    printf ' "timed_out_at": "2026-10-01T00:00:00Z", "step": "", "message": "The job has'
+    printf ' exceeded the maximum execution time %s%s%st%su0001%su007f%s"%s%s %sn%sr%sb%sf /",' \
+      "$e" "$s" "$b" "$b" "$b" "$b" "$b" "$b" "$b" "$b" "$b" "$b"
+    printf ' "retries": 1, "timeouts": 1, "passed_attempt": 2, "outcome": "no steps",'
+    printf ' "active_minutes": 0.0, "recorded_minutes": 0.1, "failed_minutes": 0.1,'
+    printf ' "delay_minutes": 1.0, "url": "u"}'
+  )"
+  t_match "$T/out" '^2026-10-01T00:00:00Z +a +Cé +j😀 +1 +0\.0 +0\.1 +no steps$' '^a +1 +0 +0 +1 +0\.1 +1\.0$'
+}
+
+test_a_log_it_cannot_read_or_write_stops_the_scan() {
+  t_fake_gh <<EOF
+case \$ep in
+user/repos*) reply '[$REPO_A]' ;;
+*per_page=1) reply '{"total_count":0}' ;;
+*) reply '{"workflow_runs":[]}' ;;
+esac
+EOF
+  mkdir "$T/log"
+  printf '{"repository": "owner/a"}\n{"failed_minutes": "x"}\n' >"$T/log/x.jsonl"
+  scan
+  t_rc 1
+  t_out "$T/log/x.jsonl:2: minutes: json: cannot unmarshal string"
+  : >"$T/file"
+  t_run "$SCRIPTS/go.sh" retried-timeouts --log "$T/file/x.jsonl"
+  t_rc 1
+  t_out "log: open $T/file/x.jsonl: not a directory"
+  # a folder nothing can be made in; it stays empty, so cleanup removes it
+  mkdir "$T/shut"
+  chmod 500 "$T/shut"
+  t_run "$SCRIPTS/go.sh" retried-timeouts --log "$T/shut/sub/x.jsonl"
+  t_rc 1
+  t_out "log: mkdir $T/shut/sub: permission denied"
+  t_run "$SCRIPTS/go.sh" retried-timeouts --log "$T/shut/x.jsonl"
+  t_rc 1
+  t_out "log: open $T/shut/x.jsonl: permission denied"
+  chmod 700 "$T/shut"
+}
+
+test_refuses_a_call_it_does_not_take() {
+  scan --since nope
+  t_rc 2
+  t_out '--since takes YYYY-MM-DD, not "nope"' 'usage: retried-timeouts'
+  scan --max-retries x
+  t_rc 2
+  t_out 'arguments: invalid value "x" for flag -max-retries' 'usage: retried-timeouts'
+  [ ! -s "$GH_LOG" ] || t_fail "gh was called: $(cat "$GH_LOG")"
 }
 
 t_main

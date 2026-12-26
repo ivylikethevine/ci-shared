@@ -6,6 +6,31 @@ force; nothing checks this file.
 
 ## 2026-12-26
 
+### The API measurements are Go programs
+
+- Roadmap item 35's third step: `scripts/go.sh job-durations` and
+  `scripts/go.sh retried-timeouts` in place of `job_durations.py` and
+  `retried_timeouts.py`, on `scripts/go/internal/gh` in place of `gh_api.py`:
+  the same calls through `gh api`, the same two tries more after a 5xx, the
+  same pages. `scripts/go/internal/cli` holds their flags, which may sit among
+  the repositories as argparse's could, and their output, which goes on past a
+  write that failed and exits 1 for it.
+- Run against the Python on the suites' fixtures, both printed the same rows
+  and tables and wrote the same log lines byte for byte: json.dumps's
+  spelling, non-ASCII escaped, minutes rounded from their exact value, so a
+  3-second job is 0.1. Over this checkout's 139-entry log both printed the
+  same totals.
+- What differs in `retried-timeouts`: the log is made `0600` and its folder
+  `0750`, where Python left them to the umask; the folder is made as each
+  repository's entries are appended, not before the scan; a log it cannot read or a line it
+  cannot parse stops the scan with the path and line, where Python raised;
+  `--since` takes `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM[:SS]` or RFC 3339, fewer
+  forms than `fromisoformat`; and stdout and stderr lines come out in the
+  order they happen, where Python's buffered stdout printed after.
+- `.golangci.yml` has wrapcheck pass errors from the module's own packages,
+  which already name what failed.
+- `near_census.py` is the Python left in `scripts/`.
+
 ### The template markers are read in Go
 
 - Roadmap item 35's second step: `scripts/go/template` does what the awk and
