@@ -116,7 +116,7 @@ EOF
   t_checkout a
   t_run "$SCRIPTS/sync_local.sh"
   t_rc 1
-  t_out "templates.'plain.txt'.share must be a string of single-spaced words without %, & or \\"
+  t_out "templates.'plain.txt'.share must be a string of single-spaced words without %, &, \\, *, ? or ["
   [ ! -f "$T/a/plain.txt" ] || t_fail "a copy was made"
 }
 

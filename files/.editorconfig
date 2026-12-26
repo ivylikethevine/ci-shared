@@ -17,6 +17,12 @@ indent_size = 4
 [*.rs]
 indent_size = 4
 
+# shared:if repo=ci-shared
+# gofmt's indent
+[{*.go,go.mod}]
+indent_style = tab
+
+# shared:endif
 # plan-scan is kept byte for byte with copies elsewhere whose style indents case
 # branches
 [plan-scan]

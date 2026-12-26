@@ -1,6 +1,7 @@
 # Names what dependabot could move: the SHA-pinned `uses:` in this
 # repository's workflows and composite actions and in the shared ones under
-# files/, the Markdown tools' npm lock, and the hashed requirements locks.
+# files/, the Markdown tools' npm lock, the hashed requirements locks, and the
+# Go module's go.mod.
 #
 # What this file cannot cover, and what covers it instead:
 #
@@ -61,6 +62,19 @@ updates:
   # dev tools
   - package-ecosystem: pip
     directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    target-branch: dev
+    commit-message:
+      prefix: deps
+    open-pull-requests-limit: 0
+    cooldown:
+      default-days: 7
+
+  # scripts/go.mod -> go.sum, the Go programs' modules
+  - package-ecosystem: gomod
+    directory: /scripts
     schedule:
       interval: weekly
       day: monday

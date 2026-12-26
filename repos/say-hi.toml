@@ -3,7 +3,7 @@ repository = "ivylikethevine/say-hi"
 # the branch sync pull requests go to: main or dev
 sync_branch = "dev"
 # GitHub's immutable releases (Settings → General → Releases), compared by
-# scripts/rulesets.sh diff where the token can read it
+# scripts/go.sh rulesets diff where the token can read it
 immutable_releases = true
 
 # the suites that read shared files (the mise list and lock, the shared

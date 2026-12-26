@@ -34,8 +34,8 @@ jobs:
       contents: read
     steps:
       # block: the checkout, the pinned tools' release downloads, the npm
-      # registry, PyPI, the cache service, and the API zizmor's online audits
-      # read.
+      # registry, PyPI, the Go module proxy, the cache service, and the API
+      # zizmor's online audits read. go itself is the runner's.
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
@@ -48,6 +48,7 @@ jobs:
             registry.npmjs.org:443
             pypi.org:443
             files.pythonhosted.org:443
+            proxy.golang.org:443
 
       # the whole history, which gitleaks scans
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,7 +58,7 @@ jobs:
 
       - uses: ./.github/actions/setup-tools
         with:
-          tools: shellcheck shfmt actionlint zizmor yq typos gitleaks lychee
+          tools: shellcheck shfmt actionlint zizmor yq typos gitleaks lychee golangci-lint
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -113,7 +114,7 @@ jobs:
       contents: read
     steps:
       # block: the checkout, the pinned tools' release downloads, RubyGems'
-      # index for bashcov, and PyPI.
+      # index for bashcov, PyPI and the Go module proxy.
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
@@ -124,6 +125,7 @@ jobs:
             index.rubygems.org:443
             pypi.org:443
             files.pythonhosted.org:443
+            proxy.golang.org:443
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -153,5 +155,5 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install --quiet --require-hashes --no-deps -r requirements-coverage.txt
           echo "$RUNNER_TEMP/venv/bin" >>"$GITHUB_PATH"
 
-      - name: Run the tests under bashcov and coverage.py, failing below 100%
+      - name: Run the tests under bashcov, coverage.py and Go's own coverage, failing below 100%
         run: tests/coverage.sh

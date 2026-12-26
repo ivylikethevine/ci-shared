@@ -6,13 +6,28 @@ CI_SCRIPTS_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # or the one CI_SHARED_DIR names (the tests' fixtures)
 CI_SHARED_DIR="${CI_SHARED_DIR:-$(dirname "$CI_SCRIPTS_DIR")}"
 
+# scripts/go/template, built once here and run straight from its binary after:
+# ci_render runs once per path a target receives, where go.sh would check the
+# build each time. Empty when it did not build, which every call through
+# _ci_template then fails on.
+CI_TEMPLATE="${CI_GO_BIN:-$(dirname "$CI_SCRIPTS_DIR")/local/bin}/template"
+"$CI_SCRIPTS_DIR/go.sh" --build template || CI_TEMPLATE=""
+
+_ci_template() {
+  if [ -z "$CI_TEMPLATE" ]; then
+    echo "scripts/go/template did not build" >&2
+    return 2
+  fi
+  CI_SHARED_DIR="$CI_SHARED_DIR" "$CI_TEMPLATE" "$@"
+}
+
 # ci_load - reads every repos/<name>.toml into CI_CONFIGS as one JSON list
-# (scripts/config.py), or fails when any of them is invalid. Each script runs it
+# (scripts/go/config), or fails when any of them is invalid. Each script runs it
 # once before the helpers below, which read CI_CONFIGS.
 ci_load() {
   # ci_token's fallback, kept before a script sets GH_TOKEN per target
   CI_GH_TOKEN="${GH_TOKEN:-}"
-  CI_CONFIGS="$(python3 -I "$CI_SCRIPTS_DIR/config.py" "$CI_SHARED_DIR")"
+  CI_CONFIGS="$(CI_SHARED_DIR="$CI_SHARED_DIR" "$CI_SCRIPTS_DIR/go.sh" config)"
 }
 
 ci_configs() {
@@ -21,16 +36,6 @@ ci_configs() {
     return 1
   fi
   printf '%s\n' "$CI_CONFIGS"
-}
-
-# ci_load_self - reads rulesets/self.toml, this repository's own values in the
-# shared main ruleset, into CI_SELF (null without one), and its owner/name into
-# CI_SELF_REPO (empty without one). The rulesets and protection checks cover
-# this repository's main through it; the sync never reads it.
-ci_load_self() {
-  CI_SELF="$(python3 -I "$CI_SCRIPTS_DIR/config.py" --self "$CI_SHARED_DIR")"
-  # shellcheck disable=SC2034 # the scripts read it
-  CI_SELF_REPO="$(jq -r '.repository // empty' <<<"$CI_SELF")"
 }
 
 # ci_tmpdir - makes CI_TMP, the one directory a script keeps its temporary
@@ -46,14 +51,9 @@ ci_shared_paths() {
   (cd "$CI_SHARED_DIR/files" && find . -type f | sed 's|^\./||' | LC_ALL=C sort)
 }
 
-# the targets' entries and, once ci_load_self has run, this repository's
-ci_entries() {
-  ci_configs | jq -c --argjson s "${CI_SELF:-null}" '. + ([$s] - [null])'
-}
-
-# _ci_slugs <entries> [NAME...] - prints "owner/name branch" for each of the JSON
-# entries, or for each NAME given alone; branch is `-` for an entry with none.
-# Fails, naming them, when a NAME is not among them.
+# _ci_slugs <entries> [NAME...] - prints "owner/name branch" for each of the
+# JSON entries, or for each NAME given alone. Fails, naming them, when a NAME is
+# not among them.
 _ci_slugs() {
   local entries=$1 unknown
   shift
@@ -63,16 +63,7 @@ _ci_slugs() {
     return 1
   fi
   jq -r '.[] | select($ARGS.positional == [] or (.name | IN($ARGS.positional[])))
-    | "\(.repository) \(.sync_branch // "-")"' --args "$@" <<<"$entries"
-}
-
-# ci_covered [NAME...] - prints a row per repository the rulesets and
-# protection checks cover: ci_repos' rows, then "owner/name -" for this
-# repository. Fails as ci_repos does on a NAME that is neither.
-ci_covered() {
-  local entries
-  entries="$(ci_entries)" || return 1
-  _ci_slugs "$entries" "$@"
+    | "\(.repository) \(.sync_branch)"' --args "$@" <<<"$entries"
 }
 
 # ci_repos [NAME...] - prints "owner/name branch" for each target, or for each
@@ -90,38 +81,11 @@ ci_repos() {
 # ci_rows [NAME...] - prints a row per path each target, or each NAME alone,
 # receives: the target's name, the path in files/, then any key=value pairs
 # its template takes, a space in a value spelled `%20` so the row splits on
-# spaces (ci_render decodes it; scripts/config.py keeps `%` out of values). A
-# template's pairs are `repo=<name>`, set by nothing but the target's name,
-# then the target's `values`, then the path's own. Fails as ci_repos does on a
-# NAME that is no target.
+# spaces (scripts/go/template says which pairs). Fails, naming it, on a NAME
+# that is no target.
 # shellcheck disable=SC2120 # NAME is optional
 ci_rows() {
-  local name path values vars
-  local -A template=()
-  ci_repos "$@" >/dev/null || return 1
-  # unit separators between the fields, since IFS whitespace would merge empty ones
-  ci_configs | jq -r '
-    def pairs: [to_entries[] | "\(.key)=\(.value | gsub(" "; "%20"))"] | join(" ");
-    .[] | select($ARGS.positional == [] or (.name | IN($ARGS.positional[])))
-    | .name as $n
-    | .templates as $t
-    | (.values | pairs) as $v
-    | .files[]
-    | [$n, ., $v, ($t[.] // {} | pairs)]
-    | join("\u001f")' --args "$@" |
-    while IFS=$'\x1f' read -r name path values vars; do
-      # each path read for markers once, however many targets receive it
-      if [ -z "$vars" ] && [ -z "${template[$path]:-}" ]; then
-        template[$path]=no
-        if ci_is_template "$path"; then template[$path]=yes; fi
-      fi
-      if [ -n "$vars" ] || [ "${template[$path]}" = yes ]; then
-        vars="$values${values:+${vars:+ }}$vars"
-        echo "$name $path repo=$name${vars:+ $vars}"
-      else
-        echo "$name $path"
-      fi
-    done
+  _ci_template rows "$@"
 }
 
 # ci_targets <name> <rows> - target <name>'s lines of ci_rows' <rows>, without
@@ -215,15 +179,14 @@ ci_as_target() {
   set -e
 }
 
-# ci_entry <name> - prints target <name>'s entry, or this repository's, as JSON;
-# fails, naming it, when there is none
+# ci_entry <name> - prints target <name>'s entry as JSON; fails, naming it,
+# when there is none
 ci_entry() {
-  ci_entries | jq -ec --arg n "$1" 'first(.[] | select(.name == $n)) // error("no target \($n)")'
+  ci_configs | jq -ec --arg n "$1" 'first(.[] | select(.name == $n)) // error("no target \($n)")'
 }
 
 # ci_token_secret <name> - prints the name of the secret holding target
-# <name>'s sync token, SYNC_TOKEN_<NAME>; for this repository, the variable
-# its own read-only token is passed in.
+# <name>'s sync token, SYNC_TOKEN_<NAME>.
 ci_token_secret() {
   ci_entry "$1" | jq -r .token_secret
 }
@@ -244,88 +207,16 @@ ci_token() {
   fi
 }
 
-# ci_ruleset_values <name> - prints the JSON values target <name>, or this
-# repository, gives the shared main ruleset.
-ci_ruleset_values() {
-  ci_entry "$1" | jq -ec .rulesets.main
-}
-
-# ci_immutable_releases <name> - prints true or false: whether <name>'s
-# releases should be immutable.
-ci_immutable_releases() {
-  ci_entry "$1" | jq -r .immutable_releases
-}
-
 # ci_is_template <path> - files/<path> carries a shared: marker or `__repo__`
 ci_is_template() {
-  grep -qE '^[[:space:]]*(# |<!-- )shared:(if|unless|else|endif)|__repo__' "$CI_SHARED_DIR/files/$1"
+  _ci_template is-template "$1"
 }
 
 # ci_render <path> [key=value...] - prints files/<path> as one target receives
-# it. A template marks lines with `shared:if <key>` or `shared:unless <key>`
-# up to `shared:endif`, kept when <key> is set or unset, or with
-# `shared:if <key>=<value>[,<value>...]`, kept when <key> has one of those
-# values; an optional `shared:else` keeps the lines up to `shared:endif` when
-# the block's own lines go. Each marker is a `#` comment line, or `<!-- -->` in
-# Markdown. It spells a value `__<key>__`; `repo` is the target's name. The
-# marker lines never reach the target. A value's spaces arrive as `%20`
-# (ci_targets' encoding, since the pairs travel as one line of words). A file
-# with neither markers nor values is printed as it is; a `shared:else` outside
-# a block, or a second one in a block, fails.
+# it, given the pairs of its row of ci_rows (scripts/go/template says how a
+# template marks its blocks and values). Fails on a misplaced `shared:else`.
 ci_render() {
-  local path="$1" src="$CI_SHARED_DIR/files/$1"
-  shift
-  if [ $# -eq 0 ] && ! ci_is_template "$path"; then
-    cat "$src"
-    return
-  fi
-  awk -v vars="$*" '
-    BEGIN {
-      n = split(vars, kv, " ")
-      for (i = 1; i <= n; i++) {
-        eq = index(kv[i], "=")
-        v = substr(kv[i], eq + 1)
-        gsub(/%20/, " ", v)
-        val[substr(kv[i], 1, eq - 1)] = v
-      }
-    }
-    /^[[:space:]]*(# |<!-- )shared:(if|unless) [A-Za-z_]+(=[^[:space:]]+)?( -->)?[[:space:]]*$/ {
-      cond = $0
-      sub(/^[[:space:]]*(# |<!-- )shared:/, "", cond)
-      sub(/( -->)?[[:space:]]*$/, "", cond)
-      unless = (cond ~ /^unless /)
-      sub(/^(if|unless) /, "", cond)
-      eq = index(cond, "=")
-      hit = 0
-      if (eq) {
-        k = substr(cond, 1, eq - 1)
-        n = split(substr(cond, eq + 1), alts, ",")
-        for (i = 1; i <= n; i++) if ((k in val) && val[k] == alts[i]) hit = 1
-      } else {
-        hit = (cond in val)
-      }
-      depth++
-      skip[depth] = unless ? hit : !hit
-      elsed[depth] = 0
-      next
-    }
-    /^[[:space:]]*(# |<!-- )shared:else( -->)?[[:space:]]*$/ {
-      if (depth == 0 || elsed[depth]) {
-        print FILENAME ":" FNR ": shared:else " (depth ? "repeated in one block" : "outside a block") >"/dev/stderr"
-        exit 1
-      }
-      elsed[depth] = 1
-      skip[depth] = !skip[depth]
-      next
-    }
-    /^[[:space:]]*(# |<!-- )shared:endif( -->)?[[:space:]]*$/ { depth--; next }
-    {
-      for (d = 1; d <= depth; d++) if (skip[d]) next
-      line = $0
-      for (k in val) gsub("__" k "__", val[k], line)
-      print line
-    }
-  ' "$src"
+  _ci_template render "$@"
 }
 
 # ci_upload_blob <slug> <file> - uploads the file as a blob and checks GitHub

@@ -4,7 +4,8 @@
 #
 #   tests/run.sh [SUITE...]     e.g. tests/run.sh sync_local census
 #
-# Needs bash 4.3+, git, jq and Python 3.11+.
+# Needs bash 4.3+, git, jq, Python 3.11+ and Go, at
+# scripts/go.mod's version or newer.
 set -uo pipefail
 
 dir="$(dirname "${BASH_SOURCE[0]}")"

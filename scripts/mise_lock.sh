@@ -43,7 +43,7 @@ ci_tmpdir
 
 # strip <file> - the file without its `shared:` marker lines
 strip() {
-  grep -vE '^[[:space:]]*# shared:(if|unless|else|endif)' "$1" || true
+  _ci_template strip "$1"
 }
 
 # mise_in <dir> <args...> - mise run in <dir> against that tree alone: no
@@ -73,45 +73,8 @@ tree() {
 # the markers its key has in the fragment. Fails on a `shared:else` in the
 # fragment, which a tool's entry could not follow, or on an entry the fragment
 # does not list.
-# shellcheck disable=SC2016 # awk's $vars, not the shell's
 annotate() {
-  awk '
-    FNR == NR {
-      if ($0 ~ /^[[:space:]]*# shared:else/) {
-        print FILENAME ":" FNR ": shared:else has no place in the fragment" >"/dev/stderr"
-        exit 1
-      }
-      if ($0 ~ /^[[:space:]]*# shared:(if|unless)/) { stack[++depth] = $0; next }
-      if ($0 ~ /^[[:space:]]*# shared:endif/) { depth--; next }
-      if ($0 ~ /^\[tools\]/) { tools = 1; next }
-      if ($0 ~ /^\[tools\./) { key = $0; sub(/^\[tools\./, "", key); sub(/\][[:space:]]*$/, "", key); tools = 0 }
-      else if ($0 ~ /^\[/) { tools = 0; next }
-      else if (tools && $0 ~ /^[^#[:space:]][^=]*=/) { key = $0; sub(/[[:space:]]*=.*/, "", key) }
-      else next
-      c = ""
-      for (d = 1; d <= depth; d++) c = c stack[d] "\n"
-      cond[key] = c
-      open[key] = depth
-      next
-    }
-    function flush() { for (; blanks > 0; blanks--) print "" }
-    /^\[\[tools\./ {
-      key = $0; sub(/^\[\[tools\./, "", key); sub(/\]\][[:space:]]*$/, "", key)
-      if (!(key in cond)) {
-        print "the lock holds " key ", which the fragment does not list" >"/dev/stderr"
-        exit 1
-      }
-      for (; shut > 0; shut--) print "# shared:endif"
-      printf "%s", cond[key]
-      shut = open[key]
-      flush()
-      print
-      next
-    }
-    /^$/ { blanks++; next }
-    { flush(); print }
-    END { flush(); for (; shut > 0; shut--) print "# shared:endif" }
-  ' "$1" "$2"
+  _ci_template annotate "$1" "$2"
 }
 
 src_fragment="$CI_SHARED_DIR/files/$FRAGMENT"

@@ -37,35 +37,46 @@ them, or make the repository a target.
 
 ## Layout
 
-| Path                          | Holds                                                                                                                                 |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `files/`                      | the master copies, at the path they have in a target                                                                                  |
-| `repos/<name>.toml`           | one target: its repository, sync branch, files, template and ruleset values                                                           |
-| `repos/_<group>.toml`         | a group of files; a target takes `_base` with `base = true`, or a list with `base = ["_base", "_images"]`, less its `skip`            |
-| `USAGE.md`                    | each file against the repositories receiving it, written from `repos/`                                                                |
-| `scripts/check.sh`            | the shipped checks, run over this repository and `files/`                                                                             |
-| `scripts/config.py`           | validates `repos/` and prints it as JSON, for the scripts to read                                                                     |
-| `scripts/usage.sh`            | writes `USAGE.md`; `--check` fails when it is stale                                                                                   |
-| `scripts/census.sh`           | groups the CI and tooling files local checkouts share by content, to find drift                                                       |
-| `scripts/sync_local.sh`       | copies `files/` into the checkouts beside this one                                                                                    |
-| `scripts/canary.sh`           | runs each target's `canary` command on a clone of its sync branch with `files/` written in                                            |
-| `scripts/mise_lock.sh`        | writes or bumps the shared mise lock, or checks it and each target's rendering against mise's own                                     |
-| `scripts/sync_remote.sh`      | opens or updates a pull request per target through the GitHub API                                                                     |
-| `scripts/check_protection.sh` | fails unless each target's `main` and `dev` are protected from its token                                                              |
-| `scripts/rulesets.sh`         | renders `rulesets/` for a target, or diffs it against the live rulesets                                                               |
-| `scripts/sync_prs.sh`         | reports each target's open sync pull request: its age and its checks                                                                  |
-| `scripts/own_files.sh`        | writes this repository's own copies of the shared files it uses                                                                       |
-| `scripts/apply_bumps.sh`      | edits the pins the version check reports behind, sha256s and locks included                                                           |
-| `scripts/bump_pr.sh`          | opens or updates the pull request holding those edits                                                                                 |
-| `scripts/stale_pins.sh`       | lists the `uses:` pins in the targets' own workflows that differ from `files/`'s                                                      |
-| `scripts/bump_pins.sh`        | moves a target's own `uses:` pins to `files/`'s, or to pins given                                                                     |
-| `docs/SECURITY.md`            | what is in scope here and how to report a vulnerability privately                                                                     |
-| `rulesets/`                   | the rulesets every target shares, in GitHub's import format                                                                           |
-| `rulesets/self.toml`          | this repository's own values in the shared `main` ruleset                                                                             |
-| `tests/`                      | a suite per script, run side by side against fixtures and a fake `gh`                                                                 |
-| `requirements-dev.in`         | the Python dev tools (constricter, pip-audit, reuse, and coverage.py from `requirements-coverage.in`); each `.txt` is its hashed lock |
-| `pyproject.toml`              | those tools' settings                                                                                                                 |
-| `.github/workflows/`          | `sync.yml`, `checks.yml`, `bump-tools.yml` and copies of four shared ones                                                             |
+| Path                           | Holds                                                                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `files/`                       | the master copies, at the path they have in a target                                                                                  |
+| `repos/<name>.toml`            | one target: its repository, sync branch, files, template and ruleset values                                                           |
+| `repos/_<group>.toml`          | a group of files; a target takes `_base` with `base = true`, or a list with `base = ["_base", "_images"]`, less its `skip`            |
+| `USAGE.md`                     | each file against the repositories receiving it, written from `repos/`                                                                |
+| `scripts/check.sh`             | the shipped checks, run over this repository and `files/`                                                                             |
+| `scripts/go.sh`                | builds and runs one of the Go programs in `scripts/go/`, the module `scripts/go.mod`                                                  |
+| `scripts/go/config/`           | validates `repos/` and prints it as JSON, for the scripts to read                                                                     |
+| `scripts/go/template/`         | lists the paths each target receives, renders a file as a target receives it, and carries the mise lock's markers                     |
+| `scripts/go/job-durations/`    | measures how long each job takes when it passes, to size `timeout-minutes`                                                            |
+| `scripts/go/retried-timeouts/` | logs each job that timed out and passed when rerun, under `local/`                                                                    |
+| `scripts/go/near-census/`      | scores how alike the checkouts' copies of each shared path are, to find files for `files/`                                            |
+| `scripts/go/internal/repos/`   | reads and validates `repos/` and `rulesets/self.toml` for the programs                                                                |
+| `scripts/go/internal/gh/`      | calls GitHub's API through `gh api`: reads a page at a time, trying a 5xx again, and writes once                                      |
+| `scripts/go/internal/render/`  | renders a file of `files/` as a target receives it, and says which paths a target receives as templates                               |
+| `scripts/go/internal/protect/` | checks a repository's `main` and `dev` are protected from its token                                                                   |
+| `scripts/go/internal/cli/`     | the flags and the line-at-a-time output the programs that run long share                                                              |
+| `scripts/usage.sh`             | writes `USAGE.md`; `--check` fails when it is stale                                                                                   |
+| `scripts/census.sh`            | groups the CI and tooling files local checkouts share by content, to find drift                                                       |
+| `scripts/sync_local.sh`        | copies `files/` into the checkouts beside this one                                                                                    |
+| `scripts/canary.sh`            | runs each target's `canary` command on a clone of its sync branch with `files/` written in                                            |
+| `scripts/mise_lock.sh`         | writes or bumps the shared mise lock, or checks it and each target's rendering against mise's own                                     |
+| `scripts/go/sync-remote/`      | opens or updates a pull request per target through the GitHub API                                                                     |
+| `scripts/go/protection/`       | fails unless each target's `main` and `dev` are protected from its token                                                              |
+| `scripts/go/rulesets/`         | renders `rulesets/` for a target, or diffs it against the live rulesets                                                               |
+| `scripts/sync_prs.sh`          | reports each target's open sync pull request: its age and its checks                                                                  |
+| `scripts/own_files.sh`         | writes this repository's own copies of the shared files it uses                                                                       |
+| `scripts/apply_bumps.sh`       | edits the pins the version check reports behind, sha256s and locks included                                                           |
+| `scripts/bump_pr.sh`           | opens or updates the pull request holding those edits                                                                                 |
+| `scripts/stale_pins.sh`        | lists the `uses:` pins in the targets' own workflows that differ from `files/`'s                                                      |
+| `scripts/bump_pins.sh`         | moves a target's own `uses:` pins to `files/`'s, or to pins given                                                                     |
+| `docs/SECURITY.md`             | what is in scope here and how to report a vulnerability privately                                                                     |
+| `rulesets/`                    | the rulesets every target shares, in GitHub's import format                                                                           |
+| `rulesets/self.toml`           | this repository's own values in the shared `main` ruleset                                                                             |
+| `tests/`                       | a suite per script, run side by side against fixtures and a fake `gh`                                                                 |
+| `requirements-dev.in`          | the Python dev tools (constricter, pip-audit, reuse, and coverage.py from `requirements-coverage.in`); each `.txt` is its hashed lock |
+| `pyproject.toml`               | those tools' settings                                                                                                                 |
+| `.golangci.yml`                | golangci-lint's settings for the Go in `scripts/`                                                                                     |
+| `.github/workflows/`           | `sync.yml`, `checks.yml`, `bump-tools.yml` and copies of four shared ones                                                             |
 
 A file belongs here once two targets hold it byte-identical, or when it is a
 kind of file any repository may carry, such as a common config or an agent rule
@@ -100,10 +111,10 @@ exceptions: a target's own tools and entries live here too, in its
 disagree across the local checkouts, shared here or not; `--gaps` lists, per shared
 file, the targets holding a copy their `repos/<name>.toml` does not list (which
 the sync never refreshes) and the targets holding none. On GitHub, the weekly
-`sync.yml` run's `scripts/sync_remote.sh --drift` fails for each target whose
+`sync.yml` run's `scripts/go.sh sync-remote --drift` fails for each target whose
 shared files differ from `files/` with no sync pull request open: one edited
 by hand, or whose pull request was closed unmerged. The same run's
-`scripts/rulesets.sh diff` fails for each target whose rulesets differ from
+`scripts/go.sh rulesets diff` fails for each target whose rulesets differ from
 `rulesets/`, and `scripts/sync_prs.sh` for each sync pull request with a failed
 check, no checks, or open over two weeks, so a shared file that breaks a target
 shows up here. The last is off until the repository variable `SYNC_PR_REPORT`
@@ -180,8 +191,9 @@ a symlink, and a template's markers must not reach a copy, so
 `scripts/own_files.sh` writes each as a copy, the other workflows rendered with
 no values, and `scripts/check.sh` fails when one is stale.
 
-Every script and Python file here has a test suite with 100% coverage, and the
-Python passes constricter at `suffocate`. A script that is not worth a suite is
+Every script, Go program and Python file here has a test suite with 100%
+coverage, the Python passes constricter at `suffocate`, and the Go passes every
+golangci-lint linter `.golangci.yml` leaves on. A script that is not worth a suite is
 run from a temporary directory and not kept.
 
 - `scripts/check.sh` runs every linter and audit these repositories share, and
@@ -225,9 +237,11 @@ run from a temporary directory and not kept.
   that pull request's body and fails the run.
 - `tests/run.sh [SUITE...]` runs the suites (`T_ONLY=<regex>` picks tests
   within one); each builds its own fixture tree and points the scripts at it
-  through `CI_SHARED_DIR`. `tests/coverage.sh` runs them under bashcov and
-  coverage.py and fails unless every statement of `scripts/*.sh` ran and every
-  line and branch of the Python did;
+  through `CI_SHARED_DIR`. They need Go at `scripts/go.mod`'s version or
+  newer; CI takes the runner image's. `tests/coverage.sh` runs them under
+  bashcov, coverage.py and `go build -cover`, and fails unless every statement
+  of `scripts/*.sh` and of the Go ran and every line and branch of the Python
+  did;
   `checks.yml`'s coverage job runs it. It needs bashcov (`checks.yml`'s
   `BASHCOV_VERSION`, and ruby), the `shfmt` and `yq` pins and the virtual
   environment above; `tests/coverage.py` explains how bashcov's line counts
@@ -249,8 +263,8 @@ for an hour at most and revoked when the job ends. Nothing expires to renew.
   (`scripts/sync_prs.sh` reads the checks on the sync pull request, once
   `SYNC_PR_REPORT` turns it on); Metadata read is added automatically. No
   Administration permission: without it, GitHub hides a ruleset's
-  `bypass_actors`, which `scripts/rulesets.sh diff` then compares without, and
-  `scripts/check_protection.sh` reads the bypass that matters, the App's own.
+  `bypass_actors`, which `scripts/go.sh rulesets diff` then compares without, and
+  `scripts/go.sh protection` reads the bypass that matters, the App's own.
   Each mint step requests exactly these, so a permission granted to the App
   later reaches the tokens only once the steps request it too, and one the App
   lacks fails the mint.
@@ -271,8 +285,8 @@ it is no secret, and no sync writes with it.
 Contents write lets a token push any branch of its target, not just
 `ci-sync`. The rulesets on each target's `main` and `dev` keep it to pull
 requests, provided the App can bypass them only through a pull request; it is
-no bypass actor, so it cannot. `scripts/check_protection.sh` checks this and
-fails closed on any error; `scripts/sync_remote.sh` runs it on each target
+no bypass actor, so it cannot. `scripts/go.sh protection` checks this and
+fails closed on any error; `scripts/go.sh sync-remote` runs it on each target
 before writing to it, and a target that fails gets nothing while the others
 still sync.
 
@@ -282,7 +296,7 @@ is unset.
 ## The signing key
 
 Both rulesets require signed commits, and GitHub blocks every merge method
-while a pull request holds an unsigned one, so `sync_remote.sh` signs each
+while a pull request holds an unsigned one, so `sync-remote` signs each
 sync commit. The key is an SSH key used for nothing else:
 
 - **Private half:** the `sync` environment's secret `SYNC_SIGNING_KEY`, the
@@ -309,15 +323,15 @@ No review approval is required, so the repository owner merges their own pull
 requests; Scorecard's Branch-Protection check scores that 3/10, and a required
 approval would lift it to 8/10.
 
-`scripts/rulesets.sh render <name> main|dev|stable` prints a ruleset to import
+`scripts/go.sh rulesets render <name> main|dev|stable` prints a ruleset to import
 (_Settings → Rules → Rulesets → New ruleset → Import a ruleset_);
-`scripts/rulesets.sh diff [NAME...]` shows where the live ones differ, and
+`scripts/go.sh rulesets diff [NAME...]` shows where the live ones differ, and
 the weekly `sync.yml` run fails on any.
 
 This repository's own `main` is held to the same `main` ruleset, with the
 values in `rulesets/self.toml` (`render ci-shared main`), since a push to it
 opens a pull request in every target; its `dev` and tags are not. The weekly
-run reads it, and `scripts/check_protection.sh` checks its `main`, with the
+run reads it, and `scripts/go.sh protection` checks its `main`, with the
 job's own read-only token, passed as `SYNC_TOKEN_CI_SHARED`.
 
 Two repository settings sit beside the rulesets, set by hand in each
@@ -337,6 +351,6 @@ repository with an admin token:
   asset while the release is a draft and publish it last; `gh release create`
   with its assets does.
 
-`scripts/rulesets.sh diff` compares both, but GitHub shows them only to a
+`scripts/go.sh rulesets diff` compares both, but GitHub shows them only to a
 token with Administration read, which the sync App lacks: the weekly run
 names them as hidden, and a local run with an admin token compares them.

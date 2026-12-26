@@ -9,9 +9,9 @@ them, and the sync itself mints a write token per target from its GitHub App.
 
 - Anything under `files/`: workflows, composite actions, helper scripts, lint
   configs and the Markdown tools' lock, as the targets receive them.
-- The sync: `sync.yml`, `scripts/sync_remote.sh` and the scripts it calls,
-  including how they handle the App's key, the per-target tokens and the
-  signing key.
+- The sync: `sync.yml`, `scripts/go/sync-remote` and the packages and
+  programs it calls, including how they handle the App's key, the per-target
+  tokens and the signing key.
 - This repository's own workflows and the rulesets in `rulesets/`.
 
 A flaw in a target's own code belongs to that repository's security policy.

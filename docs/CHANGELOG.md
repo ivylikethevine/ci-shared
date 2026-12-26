@@ -4,6 +4,161 @@ What changed in this repository and the files it ships, newest first. A
 [roadmap](ROADMAP.md) item moves here when it is done, with what it left in
 force; nothing checks this file.
 
+## 2026-12-26
+
+### `sync_remote.sh` is a Go program
+
+- Roadmap item 35's seventh step: `scripts/go.sh sync-remote [--dry-run |
+--drift] [NAME...]` in place of `scripts/sync_remote.sh`, which `sync.yml`
+  runs for the drift check and the sync. It renders each path in-process
+  through `internal/render`, which `template` now reads too, checks each
+  target through `internal/protect`, which `protection` now reads too, and
+  writes through `internal/gh`'s `Send`: the same `-X`, `-f`, `-F` and
+  `--input -` calls `gh api` made, once each.
+- It hashes each blob and the signed commit itself, as git's object ids,
+  and still signs with `ssh-keygen -Y sign`; the key leaves the environment
+  for a file of its own before gh runs, as before.
+- Run against the bash over thirteen of the suite's scenarios, it made the
+  same calls in the same order and wrote the same job summary, but where the
+  fake GitHub's commit check was empty: its commit handler hashed with `git
+hash-object`, which refuses the fixture's tree id `tree2`, so the id it
+  answered and the one bash expected were both empty and compared equal. The
+  fake now hashes `--literally`, and the program's check of the stored
+  commit holds.
+- What differs: a failed call names its endpoint before gh's reason; a
+  failed blob names its path, not a temporary file; a read GitHub answered
+  with a 5xx is tried twice more; and a template that cannot render, or a
+  job summary that cannot be opened or written, fails as the rest do.
+
+### `check_protection.sh` is a Go program
+
+- Roadmap item 35's sixth step: `scripts/go.sh protection [NAME...]` in place
+  of `scripts/check_protection.sh`, run by `sync.yml` and by
+  `sync_remote.sh` before it writes to a target. `internal/repos` holds what
+  it and `rulesets` share: the repositories covered, a choice of them by
+  name, and a target's token. `lib.sh` loses `ci_load_self` and `ci_covered`,
+  which only the two used.
+- Run against the bash over the suite's thirteen scenarios, both printed the
+  same lines and statuses but where an API call or a response failed: bash
+  put gh's or jq's own message before the reason, the program puts gh's
+  after it.
+- What differs: a response that is not JSON fails as "cannot read its
+  rules", not "unexpected rules response"; and the check no longer re-reads
+  each repository's slug and branch once `repos/` is read, which bash did
+  because it parsed the config program's printed rows. `internal/repos`
+  checks both as it reads them, in the same process, and the suite's invalid
+  config cases still fail closed.
+
+### `rulesets.sh` is a Go program
+
+- Roadmap item 35's fifth step: `scripts/go.sh rulesets render` and
+  `scripts/go.sh rulesets diff` in place of `scripts/rulesets.sh`, and
+  `sync.yml`'s ruleset comparison runs it. `internal/gh`'s `Client` runs `gh`
+  with a target's own token, as `ci_as_target` did; `lib.sh` loses
+  `ci_ruleset_values` and `ci_immutable_releases`, which only it used.
+- Run against the bash, both printed the same bytes for every target's and
+  this repository's main, dev and stable rulesets, and the same diff, `diff
+-u`'s own, in five of the suite's drift scenarios.
+- What differs: a ruleset or a list it cannot read names gh's reason after
+  its line; a ruleset it cannot render counts as one difference and the
+  target's others are still compared, where bash stopped the target; and a
+  key `rulesets/main.json` holds that the rendering does not know fails it,
+  where jq carried it through.
+
+### A template's blocks must close, and its values cannot glob
+
+- `template render` refuses a `shared:endif` with no block open, naming its
+  file and line, as it refuses a stray `shared:else`; the awk passed it, and
+  the blocks opened after it then dropped nothing. A block the file never
+  closes fails too, named at the innermost one's opening line, where the
+  awk dropped or kept the rest of the file by it.
+- A template value may no longer hold `*`, `?` or `[`: the scripts split a
+  row's pairs unquoted (`ci_render "$path" $vars`), where those match files
+  in the working directory. `%`, `&` and `\` stay refused.
+- No file in `files/` and no value in `repos/` breaks either rule: every
+  target's rendering and `scripts/go.sh config` still pass.
+
+### `near_census.py` is a Go program
+
+- Roadmap item 35's fourth step: `scripts/go.sh near-census` in place of
+  `scripts/near_census.py`, the last Python in `scripts/`. Its scores come
+  from a port of `difflib.SequenceMatcher`'s matching with no junk and
+  autojunk off, and its lines split as Python's `str.splitlines` and
+  `bytes.splitlines` split them.
+- Run against the Python over the sibling checkouts, both printed the same
+  report byte for byte with no options, `--normalize`, `--all --min 1` and
+  `--normalize --all`: 116 to 143 scored copies each.
+- What differs: a `--min` without a count, a checkout git cannot list, a copy
+  it cannot read and a tree without `repos/` each fail with their reason and
+  no report, where Python raised; `repos/` is read even when REPO names make
+  its list needless.
+
+### The API measurements are Go programs
+
+- Roadmap item 35's third step: `scripts/go.sh job-durations` and
+  `scripts/go.sh retried-timeouts` in place of `job_durations.py` and
+  `retried_timeouts.py`, on `scripts/go/internal/gh` in place of `gh_api.py`:
+  the same calls through `gh api`, the same two tries more after a 5xx, the
+  same pages. `scripts/go/internal/cli` holds their flags, which may sit among
+  the repositories as argparse's could, and their output, which goes on past a
+  write that failed and exits 1 for it.
+- Run against the Python on the suites' fixtures, both printed the same rows
+  and tables and wrote the same log lines byte for byte: json.dumps's
+  spelling, non-ASCII escaped, minutes rounded from their exact value, so a
+  3-second job is 0.1. Over this checkout's 139-entry log both printed the
+  same totals.
+- What differs in `retried-timeouts`: the log is made `0600` and its folder
+  `0750`, where Python left them to the umask; the folder is made as each
+  repository's entries are appended, not before the scan; a log it cannot read or a line it
+  cannot parse stops the scan with the path and line, where Python raised;
+  `--since` takes `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM[:SS]` or RFC 3339, fewer
+  forms than `fromisoformat`; and stdout and stderr lines come out in the
+  order they happen, where Python's buffered stdout printed after.
+- `.golangci.yml` has wrapcheck pass errors from the module's own packages,
+  which already name what failed.
+
+### The template markers are read in Go
+
+- Roadmap item 35's second step: `scripts/go/template` does what the awk and
+  jq in `lib.sh`'s `ci_rows`, `ci_is_template` and `ci_render` and
+  `mise_lock.sh`'s `annotate` and `strip` did. The bash functions keep their
+  names and arguments and call it. For this tree, its rows, all 230
+  renderings and `is-template` over the 57 files of `files/` were byte for
+  byte the old functions'.
+- `scripts/go/internal/repos` holds what `config` read `repos/` with, so
+  `template rows` reads the same entries.
+- `lib.sh` builds `template` once when it is sourced and runs the binary
+  straight after: each `scripts/go.sh` call checks the build, about 19 ms,
+  and a sync renders every path each target receives.
+- What differs: a rendering that fails prints nothing, where the awk had
+  printed the lines before the fault, and a `KEY=VALUE` pair without `=` is
+  refused.
+- `tests/template_test.sh` holds the program's commands and every failure.
+
+### `config.py` is a Go program
+
+- Roadmap item 35's first step: `scripts/go/config` validates `repos/` and
+  prints it as JSON in place of `scripts/config.py`. Both printed the same
+  JSON for this tree, keys sorted, with and without `--self`, and
+  `tests/config_test.sh` holds the program to the messages it held the Python
+  to.
+- What differs: the tree is `$CI_SHARED_DIR` alone, with no ROOT argument; a
+  refused status check is shown as JSON; an integer key no longer takes `true`
+  or `false`; a template value may hold no control character; unknown keys are
+  reported sorted; and a template's values print sorted by key, not in the
+  file's order, which reorders them in `USAGE.md`.
+- `scripts/go.sh NAME` builds `scripts/go/NAME` into `local/bin` and runs it
+  for its own exit status, which `go run` turns into 1. `GOTOOLCHAIN=local`
+  keeps go from fetching another toolchain, so CI builds with the runner
+  image's Go.
+- One module besides the standard library, `github.com/BurntSushi/toml`, held
+  to `go.sum`'s hash. The jobs that build under `block` allow
+  `proxy.golang.org` for it.
+- `scripts/check.sh` runs golangci-lint, pinned by the mise lock in a
+  `repo=ci-shared` block no target receives, with every linter on but those
+  `.golangci.yml` gives a reason for. `tests/coverage.sh` builds the programs
+  with `-cover` and fails on any block no suite ran.
+
 ## 2026-12-25
 
 ### mise in place of `tools.txt` (_batch_)
