@@ -17,31 +17,39 @@ finished item moves to [CHANGELOG.md](CHANGELOG.md).
   left `files/.config/mise/mise.lock` unchanged. `tests/coverage.sh` at 100%
   of every script and of the Python (634 statements, 234 branches), one run
   before the last fix to `check.sh`'s `pins`. In CI, `Checks`, `Coverage` and
-  `Canary` pass on that tree, and `setup-tools` installs through mise here
-  and in say-hi.
-- **Not run or not done:** `scripts/check.sh` with sigstore's host in
-  `bump-tools.yml`'s allow list and the fallback's hosts in
-  `image-scan.yml`'s; a `Bump tools` run that moves the lock (item 13); a
-  say-hi image scan that takes trivy's `ghcr.io` fallback under `block`; the
-  targets' own checks; `scripts/rulesets.sh diff` since the
-  scheduled `Sync` run's ruleset comparison last passed. One `Sync` run failed
-  at say-hi with `invalid character 'u' looking for beginning of value`, after
-  its drift line and before any pull request, and passed on the rerun; the
-  cause was not read.
-- **Open questions:** items 15 and 22 bind outside contributors' agents, which
-  is the owner's call.
+  `Canary` pass on that tree with sigstore's host in `bump-tools.yml`'s allow
+  list and trivy's fallback hosts in `image-scan.yml`'s, and `setup-tools`
+  installs through mise here and in say-hi.
+- **Not run or not done:** a `Bump tools` run that moves the lock (item 13);
+  a say-hi image scan that takes trivy's `ghcr.io` fallback under `block`;
+  the targets' own checks; `scripts/rulesets.sh diff` since the scheduled
+  `Sync` run's ruleset comparison last passed. One `Sync` run failed at say-hi
+  with `invalid character 'u' looking for beginning of value`, after its
+  drift line and before any pull request, and passed on the rerun. Its log
+  holds no more: the line is `gh`'s JSON decoder refusing a response that
+  starts with `u`, on one of the Git data API calls the sync reads with
+  `--jq` (a blob, the tree), and neither the call nor the response's status
+  and body were logged. The same calls passed for the next target seconds
+  later in that run, so the cause past "GitHub answered one call with
+  something that was not JSON" cannot be read.
+- **Open questions:** none.
 
 ## Order of work
 
 Ranked by value for size. Items are numbered through the file; a letter marks
 one step of an item. S, M and L are sizes.
 
-- Item 13, a `Bump tools` run that moves the mise lock (S).
+- Item 12, Homebrew's layout from shfmt's own keys (S).
+- Item 27, a type check for say-hi's prettier plugin (S).
+- Item 13, which waits on a `Bump tools` run that moves the mise lock (S).
+- Item 22, the shared `AGENTS.md` (M).
+- Item 15, the shared `.claude/settings.json` (M).
 - Item 2, `block` for the remaining Linux `audit` jobs (M).
+- Item 35, Go in place of bash and Python for the tooling here (L).
 
 On hold: items 4 and 6 (an actionlint release), 7 (jactionlint's release
-history), 12 (shfmt's `ignore` on a single file), and 15 and 22 (the owner's
-decision). Later: item 8.
+history) and 28 (say-hi's new Dockerfiles). Later: item 8, and the candidates
+29 to 34.
 
 ## Now
 
@@ -59,12 +67,11 @@ decision). Later: item 8.
   job. Counted at the macOS and Windows round, not since.
 - **No longer blocked:** the DNS experiment's workaround is gone
   ([CHANGELOG](CHANGELOG.md)), and the five jobs it had moved to `audit` are
-  back on `block`, and each restored allow list has run under it:
-  `checks.yml`'s two and `release-note.yml` (in say-hi, sharerr-rs,
-  instadroid and python-constricter) green, `pages.yml`'s build green in
-  sharerr-rs and instadroid, and `bump-tools.yml`'s `Apply the bumps` through
-  every step that reaches the network, failing after them only at the
-  unchanged-hash check since relaxed ([CHANGELOG](CHANGELOG.md)). One `pages.yml` deploy failed with GitHub Pages held at
+  back on `block`, each restored allow list run under it: `checks.yml`'s two
+  and `release-note.yml` (in say-hi, sharerr-rs, instadroid and
+  python-constricter) and `pages.yml`'s build (sharerr-rs and instadroid)
+  green. `bump-tools.yml`'s `Apply the bumps` was since refused one host
+  (item 13). One `pages.yml` deploy failed with GitHub Pages held at
   `syncing_files`, its status calls to `api.github.com` answered throughout.
 - **How:** `scripts/egress_baseline.sh <owner/repo> <workflow> 10 ubuntu` per
   workflow, as for the macOS and Windows round, one session per repository,
@@ -78,6 +85,37 @@ decision). Later: item 8.
   here `checks.yml`'s `Canary` (a target's suites reach hosts it does not
   list).
 
+### Known issues
+
+#### 12. shfmt and `brew style` disagree on homebrew-tap's shell layout (S)
+
+- **What:** homebrew-tap's `brew style` runs Homebrew's shfmt wrapper over
+  every `*.sh` in the tap, which wants `then` and `do` on their own line and
+  `case` items indented. Plain shfmt with the shared `.editorconfig` (an
+  editor's format-on-save, a format-on-write hook) rewrites both back, so
+  `docs/tapes/fixtures.sh` fails `brew style` after any such save. shfmt
+  3.15.0, which the lock pins, adds `block_next_line` (`{`, `then` and `do`
+  on their own lines), which with `switch_case_indent` gives Homebrew's
+  layout outright.
+- **Done:** a `shared:if repo=homebrew-tap` block in `files/.editorconfig`,
+  merged in homebrew-tap, sets `ignore = true` for `[docs/tapes/*.sh]`, so
+  `shfmt -l` over its tree skips `fixtures.sh` and `brew style` alone owns that
+  layout.
+- **Tried (shfmt 3.15.0, `shfmt -d` over two copies of `fixtures.sh`):** the
+  copy under `ignore = true` still gets the full diff, as on 3.14.1, so
+  `ignore` still holds only when shfmt walks a directory. The copy under
+  `block_next_line = true` and `switch_case_indent = true` gets none.
+- **Tried (shfmt 3.15.0, `shfmt -d` over a probe with a function, `if` and
+  `elif`, `while`, `until`, `for` and `case`):** under the two keys `then`
+  and `do` go on their own line after each of them, `case` items are
+  indented, and a function's `{` goes on its own line too. That is the layout
+  of Homebrew's own `Library/Homebrew/cmd/update-reset.sh`. `brew style`
+  itself was not run on the probe.
+- **Left:** in `files/.editorconfig`'s homebrew-tap block, replace
+  `ignore = true` with those two keys and its comment with why, so any
+  shfmt 3.15.0 or later formats `docs/tapes/*.sh` as `brew style` does. An
+  older shfmt on save still rewrites it.
+
 ### Replacements
 
 #### 13. mise in place of `tools.txt`: the bump under `block` (S)
@@ -89,12 +127,106 @@ decision). Later: item 8.
   the lock.
 - **Done:** `tuf-repo-cdn.sigstore.dev` is in the `Apply the bumps` job's
   allow list.
-- **Left:** a `Bump tools` run whose pull request carries the lock. A run
-  shows only the first host it blocks, so another may follow: mise
-  2026.12.16's binary also names `rekor.sigstore.dev`, `fulcio.sigstore.dev`
-  and `tuf-repo.github.com`, and which of them a lock calls was not read.
-  Three tools are signed with cosign and five carry GitHub attestations; only
+- **Read (mise 2026.12.9's `crates/mise-sigstore`):** a cosign or SLSA check
+  loads sigstore's public trust root over TUF and verifies the bundle's Rekor
+  entry against it; `cosign.rs`, `slsa.rs`, `bundle.rs`, `github.rs` and
+  `client.rs` hold no call to Rekor or Fulcio. A GitHub attestation comes
+  from `api.github.com`; one signed by GitHub's own instance is checked
+  against a root embedded in mise, and `tuf-repo.github.com` is fetched only
+  after that check fails. The crate's own message names
+  `tuf-repo-cdn.sigstore.dev` and `tuf-repo.github.com` as the two TUF hosts.
+  So the list lacked one host for the usual path, and `tuf-repo.github.com`,
+  a fallback, is not on it. Not read: the `sigstore-verify` crate it builds
+  on.
+- **Left:** a `Bump tools` run whose pull request carries the lock. Three
+  tools are signed with cosign and five carry GitHub attestations; only
   nfpm's check has run under `block`.
+
+#### 35. Go in place of bash and Python for this repository's tooling (L)
+
+- **What:** move the tooling here to Go where it fits, for types the compiler
+  checks and static analysis (`go vet`, golangci-lint) over it, in place of
+  bash held by shellcheck and bashcov and Python held by constricter. First
+  in scope: `scripts/` (18 bash scripts, 2,193 lines, and 5 Python files,
+  1,014 lines) and their suites (about 4,150 lines under `tests/`).
+- **Where it fits less:** the shared scripts in `files/.github/scripts/` (7,
+  1,478 lines) run in every target's CI from a checkout, where a Go program
+  needs a toolchain or a built binary on the runner; `files/.claude/plan-scan`
+  (453 lines) is kept byte for byte with copies elsewhere; and a script that
+  only strings `gh`, `mise` or the linters together gains little.
+- **Verify first:** which scripts hold logic worth typing (`config.py`'s
+  validation, `lib.sh`'s template renderer, `sync_remote.sh`, `rulesets.sh`,
+  `mise_lock.sh`'s marker pass) and which are wrappers; how CI and a checkout
+  get the program (`go run` on the Go a `go.mod` toolchain line pins, or a
+  built binary); and what holds it to the 100% coverage the README asks of
+  every script here (`go test -cover`).
+
+### Checks to add
+
+#### 27. Type-check say-hi's `prettier-plugin-docs.mjs` (S)
+
+- **What:** JSDoc types on `.github/prettier-plugin-docs.mjs` (190 lines)
+  and `tsc --checkJs --noEmit` over it in the lint gate. The file is say-hi's
+  own, the prettier plugin its gate loads to write each doc's `## Contents`
+  list; say-hi's tree names no `typescript`, `checkJs` or `@ts-check`, so a
+  wrong node shape there shows only when prettier runs.
+- **How:** here, `typescript` pinned in a say-hi block of
+  `files/.github/package.json` and of its lock, so say-hi alone installs it
+  with `npm ci --prefix .github`. In say-hi, the JSDoc, `// @ts-check` or a
+  `jsconfig.json`, and the `tsc` line beside prettier's in its check.
+- **Read (prettier 3.10.1's declarations):** `index.d.ts` exports
+  `Plugin<T>`, `Parser<T>` and `Printer<T>`, with `Plugin.parsers` a map of
+  `Parser<T>`, and `prettier/plugins/markdown` ships a `markdown.d.ts`
+  declaring `parsers` and `printers`. The plugin exports `parsers.markdown`
+  alone, the built-in parser with its own `preprocess`, so the JSDoc can name
+  prettier's types with nothing added.
+- **Verify first:** how a JSON file takes a block: a marker is a `#` comment
+  line, which JSON has none of, and this repository's own
+  `.github/package.json` is a link to the unrendered file, which `npm ci`
+  here must still read. The lock needs the same block around `typescript`'s
+  entries.
+
+### Safeguards to share
+
+Files and ruleset changes that keep an agent's or a contributor's work safe,
+written for these repositories rather than found by the census. Each is a kind
+of file any repository may carry, so it may start with a single target
+([README](../README.md), "Layout"). Every target is public, so none of these
+files names a person, a machine, a path outside the repository or another
+repository. Items 14 and 16 to 21 are in the [CHANGELOG](CHANGELOG.md).
+
+Both are decided: a contributor's agent in these repositories is bound by the
+committed rules, and a contributor may override them in a personal setup, not
+by committing over them.
+
+#### 15. A shared `.claude/settings.json` (_batch_, M)
+
+- **What:** say-hi, sharerr-rs, instadroid and python-constricter track one,
+  with no `attribution`, `plansDirectory`, deny list or hooks; homebrew-tap has
+  none. A shared baseline would set `plansDirectory` to `docs/plans`, turn
+  `attribution` off (no co-author trailer or session link in commits and pull
+  requests), add item 14's hook, and deny the publishing commands: `git push`,
+  `git commit`, `gh pr`, `gh issue` and `gh release` writes, `gh secret`,
+  `gh variable` and `gh workflow run`.
+- **How:** a template, with each target's own allows in its
+  `shared:if repo=<name>` block. The "leave: project settings" row in the
+  table under Later changes with it.
+- **Verify first:** which of these a contributor's personal settings can
+  lift. A personal file can set its own `attribution` and `plansDirectory`;
+  whether it can allow a command the committed file denies was not read, and
+  the decision counts on an override being possible.
+
+#### 22. `AGENTS.md`, a conduct file for coding agents (_batch_, M)
+
+- **What:** Codex, Copilot and Cursor read a root `AGENTS.md` natively, and
+  Claude Code reads it through `@AGENTS.md` as the first line of `CLAUDE.md`. A
+  short shared one would hold the conduct every target shares: no AI
+  attribution; no secret, identifier or personal data in a file or reply; a
+  step not run is reported as not run; push, tag, release or comment only on
+  the developer's word; stop the services a step started. Each target's
+  `CLAUDE.md` then drops what the file repeats.
+- **Note:** this is the most visible file here. It states the owner's agent
+  policy to every visitor.
 
 ## On hold
 
@@ -132,11 +264,12 @@ decision). Later: item 8.
 - **What:** [jdx/jactionlint](https://github.com/jdx/jactionlint), an
   MIT-licensed fork of actionlint that accepts `uses: $/...`, which would
   unblock item 4. Not taken: the first release was 2026-10-05, it reached v2.3.0
-  within three weeks with a major bump four days in, has kept shipping minors
-  since (v2.6.0 on 2026-11-12, v2.7.0 on 2026-11-28, v2.7.1 on 2026-12-05,
-  v2.7.2 on 2026-12-13), and has one maintainer. mise 2026.12.9's registry
-  marks `actionlint` deprecated in its favour. Revisit once it has a settled release history, or
-  drop it if actionlint accepts `$/` first.
+  within three weeks with a major bump four days in, kept shipping minors
+  (v2.6.0 on 2026-11-12, v2.7.0 on 2026-11-28, v2.7.2 on 2026-12-13), took
+  another major bump (v3.0.0 on 2026-12-17, v3.1.0 the day after), and has
+  one maintainer. mise 2026.12.9's registry marks `actionlint` deprecated in
+  its favour. Revisit once it has a settled release history, or drop it if
+  actionlint accepts `$/` first.
 - **Tried (v2.3.0, on a copy of the tree with every local `uses:` rewritten
   to `$/`):** `--profile=correctness` is clean where actionlint 1.7.12 fails
   every `$/` line; it reads a `$/` action's `action.yml`, so an unknown or
@@ -164,71 +297,21 @@ decision). Later: item 8.
 - **Not evaluated:** it claims a rule for every zizmor 1.30.1 audit (zizmor is
   pinned at 1.33.1 since), which could later replace zizmor as well.
 
-### Known issues, on hold
+### Template rows, on hold
 
-#### 12. shfmt and `brew style` disagree on homebrew-tap's shell layout (S)
+#### 28. Dependabot ignores for say-hi's two new floor images (S)
 
-- **What:** homebrew-tap's `brew style` runs Homebrew's shfmt wrapper over
-  every `*.sh` in the tap, which wants `then` and `do` on their own line and
-  `case` items indented. Plain shfmt with the shared `.editorconfig` (an
-  editor's format-on-save, a format-on-write hook) rewrites both back, so
-  `docs/tapes/fixtures.sh` fails `brew style` after any such save. shfmt
-  3.15.0 adds `block_next_line` (`{`, `then` and `do` on their own lines),
-  which with `switch_case_indent` gives Homebrew's layout outright.
-- **Done:** a `shared:if repo=homebrew-tap` block in `files/.editorconfig`,
-  merged in homebrew-tap, sets `ignore = true` for `[docs/tapes/*.sh]`, so
-  `shfmt -l` over its tree skips `fixtures.sh` and `brew style` alone owns that
-  layout.
-- **Tried (shfmt 3.15.0, `shfmt -d` over two copies of `fixtures.sh`):** the
-  copy under `ignore = true` still gets the full diff, as on 3.14.1, so
-  `ignore` still holds only when shfmt walks a directory. The copy under
-  `block_next_line = true` and `switch_case_indent = true` gets none.
-- **Left:** in `files/.editorconfig`'s homebrew-tap block, replace
-  `ignore = true` with those two keys and its comment with why, so any
-  shfmt 3.15.0 or later formats `docs/tapes/*.sh` as `brew style` does. An
-  older shfmt on save still rewrites it. Only `fixtures.sh` was tried, which
-  has no `if`, so `then` is unchecked.
-
-### Safeguards to share, on hold
-
-Files and ruleset changes that keep an agent's or a contributor's work safe,
-written for these repositories rather than found by the census. Each is a kind
-of file any repository may carry, so it may start with a single target
-([README](../README.md), "Layout"). Every target is public, so none of these
-files names a person, a machine, a path outside the repository or another
-repository. Items 14 and 16 to 21 are in the [CHANGELOG](CHANGELOG.md).
-
-Both wait on the owner's decision: committed agent settings and conduct bind
-every contributor's agent, not only the owner's.
-
-#### 15. A shared `.claude/settings.json` (_batch_, M)
-
-- **What:** say-hi, sharerr-rs, instadroid and python-constricter track one,
-  with no `attribution`, `plansDirectory`, deny list or hooks; homebrew-tap has
-  none. A shared baseline would set `plansDirectory` to `docs/plans`, turn
-  `attribution` off (no co-author trailer or session link in commits and pull
-  requests), add item 14's hook, and deny the publishing commands: `git push`,
-  `git commit`, `gh pr`, `gh issue` and `gh release` writes, `gh secret`,
-  `gh variable` and `gh workflow run`.
-- **Decide first:** committed settings bind every contributor's agent, not
-  only the owner's. Attribution off and the publishing denies would apply to
-  an outside contributor's Claude Code session in these repositories.
-- **How:** a template, with each target's own allows in its
-  `shared:if repo=<name>` block. The "leave: project settings" row in the
-  table under Later changes with it.
-
-#### 22. `AGENTS.md`, a conduct file for coding agents (_batch_, M)
-
-- **What:** Codex, Copilot and Cursor read a root `AGENTS.md` natively, and
-  Claude Code reads it through `@AGENTS.md` as the first line of `CLAUDE.md`. A
-  short shared one would hold the conduct every target shares: no AI
-  attribution; no secret, identifier or personal data in a file or reply; a
-  step not run is reported as not run; push, tag, release or comment only on
-  the developer's word; stop the services a step started. Each target's
-  `CLAUDE.md` then drops what the file repeats.
-- **Decide first:** this is the most visible file here. It states the owner's
-  agent policy to every visitor and binds outside contributors' agents, as
-  item 15 does.
+In `files/.github/dependabot.yml`'s say-hi block, under the docker entry's
+`ignore:` after the `ubuntu` row: `rockylinux/rockylinux` (semver-major; 8 is
+the oldest RHEL in support, `sshd-rocky8.Dockerfile`) and `opensuse/leap`
+(semver-major and minor; 16.0 is the oldest Leap in support,
+`sshd-leap160.Dockerfile`). The `ubuntu` row's comment gains 22.04, the
+oldest LTS in support (`sshd-ubuntu2204.Dockerfile`), and the header comment
+drops "`ci.yml`'s packaging smoke", leaving `packaging/mkrepo.sh` as the one
+place an image runs outside a Dockerfile. Waits on those Dockerfiles reaching
+say-hi; until the rows sync, say-hi keeps both images out of
+`check_tool_versions.local.sh`'s floor list, where each would report "no
+dependabot ignore holds it".
 
 ## Later
 
@@ -242,6 +325,62 @@ Rulesets of type `push` apply to every branch and can refuse paths
 `.gitignore` secret patterns a server-side rule. Low value for one
 maintainer whose `gitleaks` check runs on every push; worth it only if a
 target gains contributors.
+
+### Candidates from say-hi's CI pass
+
+Raised by a pass over say-hi's own workflows that dropped its tag-time checks,
+narrowed its weekly run and cached a fixture image. None is weighed yet;
+item 28, on hold, came from the same pass.
+
+#### 29. `lint_workflows.sh`: no suite at tag time (M)
+
+Rule 9 fails a tag workflow that checks a changelog. say-hi's `release.yml`
+held two more checks only a further commit could satisfy: a walk of the
+upgrade from the previous tag, and a rerun of the lint group on a commit the
+gate had already required green CI for. A rule that flags a tag-triggered
+workflow running a test or lint suite over files the job did not itself
+generate would catch the class. First, one read of the other targets' release
+workflows for the same shape.
+
+#### 30. Scheduled runs scoped to their purpose (M)
+
+say-hi's weekly `ci.yml` run started 13 jobs where its comment named one
+purpose. A convention, or a lint rule, that a workflow with `schedule` beside
+other triggers says which jobs the schedule is for and gates the rest on
+`github.event_name`.
+
+#### 31. Advisory jobs on demand (S)
+
+An advisory job that exists to explain another job's failure (say-hi's
+profiler, for a tripped benchmark) can wait on that job's outcome through a
+job output, instead of taking a runner on every pull request. A convention to
+write down, and one read of the shared workflows' advisory jobs for the shape.
+
+#### 32. A shared composite that caches a built fixture image (M)
+
+say-hi's `.github/actions/sshd-image/action.yml`: `actions/cache/restore`
+then `docker load` before the suites, `docker save` then `actions/cache/save`
+after them, keyed on the files the image is built from; its harness skips a
+build when the image carries a label naming its recipe. A candidate for
+`files/` once a second target builds fixture images.
+
+#### 33. A note on cache scope (S)
+
+A cache saved by a `pull_request` run is readable by that pull request alone,
+and a push to `main` that reuses its pull request's results saves none, so a
+cache meant for every pull request has to be saved by a run on the base
+branch. A scheduled job added to seed it is not the answer: no weekly job is
+added for this. Where the note lives: `files/.claude/rules/` is where the
+shared conventions sit, each loaded by its `paths:` when a matching file is
+read, and none there covers workflows yet. A rule scoped to
+`.github/workflows/` and `.github/actions/` would hold this note, and items
+30 and 31's conventions with it. Proposed, not chosen.
+
+#### 34. Build timing before caching (S)
+
+say-hi's harness prints each image build's seconds, so a layer cache can be
+weighed from one run's log. The same one-line measurement in the other
+targets' docker builds would say whether any merits a cache.
 
 ### More files into `files/`
 
@@ -274,6 +413,12 @@ with a per-repository tail is a template, not a per-repository file.
 - Item 13: mise replaces `tools.txt` and its scripts; a standard system is
   preferred over custom code. ci-shared generates each target's `mise.lock`
   for now; other ways to generate it are open.
+- Items 15 and 22: committed agent settings and conduct bind every
+  contributor's agent in these repositories, not only the owner's. A
+  contributor may override them in a personal setup, and may not commit over
+  them.
+- Item 27: `typescript` goes in a say-hi block of the shared package file for
+  now, not in what every target installs.
 - Item 8: a shared push ruleset is not worth it while one maintainer works the
   targets and `gitleaks` runs on every push.
 - Item 14: `plan-scan` gets no default `plan-scan.paths` over `CLAUDE.md`,
