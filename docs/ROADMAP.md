@@ -156,7 +156,9 @@ history) and 28 (say-hi's new Dockerfiles). Later: item 8, and the candidates
   `mise_lock.sh`'s marker pass, on `scripts/go/internal/repos`, the reader
   both programs share; then `scripts/go/job-durations` and
   `scripts/go/retried-timeouts` in place of the Python that read the API, on
-  the client `scripts/go/internal/gh` ([CHANGELOG](CHANGELOG.md)).
+  the client `scripts/go/internal/gh`; then `scripts/go/near-census` in place
+  of `near_census.py`, the last Python in `scripts/`
+  ([CHANGELOG](CHANGELOG.md)).
 - **Open in the template step:** `repos`' `carried` still refuses `&` and `\`
   in a template value, for awk's `gsub`, which no longer renders; `%` stays
   refused, since a row spells a space `%20`. A value holding `*`, `?` or `[`
@@ -173,10 +175,10 @@ history) and 28 (say-hi's new Dockerfiles). Later: item 8, and the candidates
   `proxy.golang.org`, added to their allow lists; `Canary` builds it too. The
   `ubuntu-26.04` image's software list has Go 1.25, 1.26 and 1.27; which one
   is on `PATH` was not read, and `go.mod` asks for 1.25.
-- **Next, in this order:** `near_census.py`, the last Python in `scripts/`,
-  whose scores come from `difflib.SequenceMatcher` and need its matching
-  ported to print the same ratios; then `rulesets.sh`, `check_protection.sh`
-  and `sync_remote.sh` on `internal/gh`, which reads alone so far.
+- **Next, in this order:** `rulesets.sh`, `check_protection.sh` and
+  `sync_remote.sh` on `internal/gh`, which reads alone so far: the first
+  writes, so the client grows `-X`, `--input` and the per-target token the
+  sync mints.
 - **Verify first:** which of the scripts left after those are wrappers that
   stay bash; and whether `codeql.yml` should scan `go` here beside `actions`,
   which adds a required check to `rulesets/self.toml`.
@@ -404,7 +406,7 @@ targets' docker builds would say whether any merits a cache.
 
 ### More files into `files/`
 
-From `scripts/near_census.py --normalize` over the sibling checkouts. The
+From `scripts/go.sh near-census --normalize` over the sibling checkouts. The
 template engine's `shared:if repo=<name>` blocks already carry per-target
 rows in `dependabot.yml` and the mise list, so a file that is mostly common
 with a per-repository tail is a template, not a per-repository file.

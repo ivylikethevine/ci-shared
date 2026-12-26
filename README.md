@@ -49,6 +49,7 @@ them, or make the repository a target.
 | `scripts/go/template/`         | lists the paths each target receives, renders a file as a target receives it, and carries the mise lock's markers                     |
 | `scripts/go/job-durations/`    | measures how long each job takes when it passes, to size `timeout-minutes`                                                            |
 | `scripts/go/retried-timeouts/` | logs each job that timed out and passed when rerun, under `local/`                                                                    |
+| `scripts/go/near-census/`      | scores how alike the checkouts' copies of each shared path are, to find files for `files/`                                            |
 | `scripts/go/internal/repos/`   | reads and validates `repos/` and `rulesets/self.toml` for the programs                                                                |
 | `scripts/go/internal/gh/`      | reads GitHub's API through `gh api`, a page at a time, trying a 5xx again                                                             |
 | `scripts/go/internal/cli/`     | the flags and the line-at-a-time output the programs that run long share                                                              |

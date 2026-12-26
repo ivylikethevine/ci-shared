@@ -6,6 +6,21 @@ force; nothing checks this file.
 
 ## 2026-12-26
 
+### `near_census.py` is a Go program
+
+- Roadmap item 35's fourth step: `scripts/go.sh near-census` in place of
+  `scripts/near_census.py`, the last Python in `scripts/`. Its scores come
+  from a port of `difflib.SequenceMatcher`'s matching with no junk and
+  autojunk off, and its lines split as Python's `str.splitlines` and
+  `bytes.splitlines` split them.
+- Run against the Python over the sibling checkouts, both printed the same
+  report byte for byte with no options, `--normalize`, `--all --min 1` and
+  `--normalize --all`: 116 to 143 scored copies each.
+- What differs: a `--min` without a count, a checkout git cannot list, a copy
+  it cannot read and a tree without `repos/` each fail with their reason and
+  no report, where Python raised; `repos/` is read even when REPO names make
+  its list needless.
+
 ### The API measurements are Go programs
 
 - Roadmap item 35's third step: `scripts/go.sh job-durations` and
@@ -29,7 +44,6 @@ force; nothing checks this file.
   order they happen, where Python's buffered stdout printed after.
 - `.golangci.yml` has wrapcheck pass errors from the module's own packages,
   which already name what failed.
-- `near_census.py` is the Python left in `scripts/`.
 
 ### The template markers are read in Go
 
