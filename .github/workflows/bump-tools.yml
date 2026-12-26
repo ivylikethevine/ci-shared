@@ -31,8 +31,9 @@ jobs:
     steps:
       # block: the upstreams the version check reads, the pinned tools' assets
       # (GitHub's, HashiCorp's and Debian's), mise's own version and checksum
-      # service, which `mise lock` reads, the npm registry, PyPI and the
-      # artifact service.
+      # service, which `mise lock` reads, sigstore's trust root, which it
+      # fetches to verify a cosign-signed release it locks, the npm registry,
+      # PyPI and the artifact service.
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
@@ -47,6 +48,7 @@ jobs:
             releases.hashicorp.com:443
             salsa.debian.org:443
             mise-versions.jdx.dev:443
+            tuf-repo-cdn.sigstore.dev:443
             hub.docker.com:443
             crates.io:443
             registry.npmjs.org:443
