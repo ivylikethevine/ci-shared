@@ -4,6 +4,92 @@ What changed in this repository and the files it ships, newest first. A
 [roadmap](ROADMAP.md) item moves here when it is done, with what it left in
 force; nothing checks this file.
 
+## 2026-12-25
+
+### mise in place of `tools.txt` (_batch_)
+
+- Roadmap item 13's three steps are in every target: the pinned CI tools
+  have one list, `files/.config/mise/conf.d/ci-tools.toml`, every tool at
+  `"latest"`, and one lock, `files/.config/mise/mise.lock` (21 tools,
+  `linux-x64` and `macos-arm64`). Each tool's entry in both sits inside its
+  `shared:if` markers, so a target renders the list and the lock of its own
+  tools. `scripts/mise_lock.sh` writes the lock, bumps it and checks it.
+- `setup-tools` keeps its `tools:` input. It installs a pinned mise
+  (2026.12.9, sha256-checked) and the named tools with
+  `mise install --locked`, in one `actions/cache` entry, and puts
+  `mise bin-paths` on `PATH`. A name mise does not manage (`mandoc`) goes to
+  the `apt` helper. `tofu` is asked for as `opentofu`. mise's own version is
+  a hand bump, with its sha256.
+- Gone: `tools.txt`, `setup-tool/`, `setup-tools/resolve.sh` and
+  `install-missing.sh`, `scripts/mise_pins.sh`, the tool kind of
+  `scripts/apply_bumps.sh`, the first section of `check_tool_versions.sh`,
+  and say-hi's `quick lint` trial files.
+- The pin lives in the lock alone: `mise lock --bump` leaves an exact pin in
+  the list as it is, and `mise upgrade --bump` rewrites one with no age
+  filter, so the 7-day cooldown holds only with `"latest"` in the list and
+  `mise lock --bump --minimum-release-age 7d`.
+- Each target needs a lock of its own tools: a plain `mise install` rewrites
+  a lock of every tool down to the tools the checkout lists, which would
+  dirty a synced file. `MISE_OFFLINE=1 mise lock` cuts the full lock down to
+  the same bytes, which is what `scripts/mise_lock.sh --check` compares each
+  rendering with. The list carries no lockfile settings, which would reach a
+  target's own `mise.toml`.
+- `cargo-mutants` has no macos-arm64 build and is `os = ["linux"]` in the
+  list; without it an offline lock asks `mise-versions.jdx.dev` for the
+  missing platform. `rg` is the gnu asset where `tools.txt` took the musl
+  one; it has PCRE2 too. `checkbashisms` is on the `http:` backend, its
+  versions from salsa's tags API, reversed.
+- The lock records a provenance the install checks: GitHub attestations for
+  5 tools, cosign for 3, minisign for 1. Ten checksums came from mise's
+  `mise-versions` service, not the release.
+- Hosts: `mise install --locked` reaches `github.com`'s release URLs and
+  `salsa.debian.org`, nothing `setup-tools` did not already need, so no
+  installing job's allow list changed. `mise lock` also calls `api.github.com`,
+  `mise-versions.jdx.dev` and, for a release signed with cosign,
+  `tuf-repo-cdn.sigstore.dev`.
+- Seen: the sync pull requests of 2026-12-18 merged in all five targets, and
+  each has reached that target's `main`; no target's `dev` names `tools.txt`
+  or `setup-tool/` outside its own records; `CI` on this repository's `main`
+  passed `Checks`, `Coverage` and `Canary` on the push that carried it.
+- Left (roadmap item 13): `bump-tools.yml`'s first scheduled run with a tool
+  to move (2026-12-21) left the lock unbumped. nfpm 2.49.2 failed its
+  lock-time provenance check, in the second harden-runner logged
+  `domain not allowed: tuf-repo-cdn.sigstore.dev`. The job's allow list now
+  has that host; no run has shown the bump pass with it.
+
+### say-hi's image scan allows trivy's second database source
+
+- Roadmap item 26 is closed: say-hi's block of
+  `files/.github/workflows/image-scan.yml` allows `ghcr.io` and
+  `pkg-containers.githubusercontent.com`, beside `mirror.gcr.io`. The
+  `pinned images` job runs under `block` in say-hi alone; the other targets
+  run it under `audit`.
+- What it was: say-hi's scheduled scan of 2026-12-23 failed with
+  `scan_pinned_images.sh`'s exit 3, "could not download the trivy
+  vulnerability database". `mirror.gcr.io` answered `BLOB_UNKNOWN` for the
+  database's layer, trivy fell back to `ghcr.io/aquasecurity/trivy-db`, and
+  harden-runner refused the host that serves its layer,
+  `pkg-containers.githubusercontent.com`.
+- `ghcr.io` was not on the list, yet trivy's call to it went through:
+  harden-runner resolved the host at its own start and logged the call with
+  nothing dropped. It is listed so the fallback does not lean on that.
+- Not seen: a run that takes the fallback with the new list. A run with a
+  healthy mirror never does.
+
+### Sync pull requests keep running sharerr-rs's `CodeQL (rust)`
+
+- Roadmap item 11 is closed as an accepted cost: the shared `codeql.yml`'s
+  language job runs on every sync pull request, about six minutes each in
+  sharerr-rs. A skipped job holds the merge while the ruleset requires code
+  scanning results (2026-12-13), and no way to give code scanning a
+  `/language:rust` result without the analysis was looked for.
+
+### A run stops its processes by PID
+
+- `files/.claude/rules/runs-own-their-ports.md` has a script's cleanup stop
+  each process by the PID it recorded, where it said to stop the process
+  groups: a signal to a group can reach a process the script did not start.
+
 ## 2026-12-18
 
 ### `plan-scan --replace` updates a promoted rule

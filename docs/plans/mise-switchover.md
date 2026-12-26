@@ -1,7 +1,8 @@
 # mise in place of tools.txt: the ci-shared part
 
-Status: approved (the template lock; `mandoc` from apt). Steps 1 to 3 written;
-steps 2 and 3 not yet run in CI; step 4, the batch, next.
+Status: done but for the bump (the template lock; `mandoc` from apt). Steps 1
+to 4 are in every target; step 3's `scripts/mise_lock.sh --bump` has not yet
+moved the lock in CI, which the roadmap item tracks.
 
 Roadmap item 13, step b. Step a, the first target's `quick lint` job on mise,
 runs in that target; its time and hosts feed the setup action below.
