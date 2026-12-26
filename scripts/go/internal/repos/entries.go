@@ -1,7 +1,7 @@
-package main
+package repos
 
-// entry is what a target and this repository both print.
-type entry struct {
+// Entry is what a target and this repository both print.
+type Entry struct {
 	Name              string   `json:"name"`
 	TokenSecret       string   `json:"token_secret"`
 	Repository        string   `json:"repository"`
@@ -9,9 +9,9 @@ type entry struct {
 	Rulesets          rulesets `json:"rulesets"`
 }
 
-// target is one repos/<name>.toml, its base groups merged into Files.
-type target struct {
-	entry
+// Target is one repos/<name>.toml, its base groups merged into Files.
+type Target struct {
+	Entry
 
 	SyncBranch string                       `json:"sync_branch"`
 	Files      []string                     `json:"files"`

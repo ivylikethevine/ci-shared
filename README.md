@@ -46,6 +46,8 @@ them, or make the repository a target.
 | `scripts/check.sh`            | the shipped checks, run over this repository and `files/`                                                                             |
 | `scripts/go.sh`               | builds and runs one of the Go programs in `scripts/go/`, the module `scripts/go.mod`                                                  |
 | `scripts/go/config/`          | validates `repos/` and prints it as JSON, for the scripts to read                                                                     |
+| `scripts/go/template/`        | lists the paths each target receives, renders a file as a target receives it, and carries the mise lock's markers                     |
+| `scripts/go/internal/repos/`  | reads and validates `repos/` and `rulesets/self.toml` for the programs                                                                |
 | `scripts/usage.sh`            | writes `USAGE.md`; `--check` fails when it is stale                                                                                   |
 | `scripts/census.sh`           | groups the CI and tooling files local checkouts share by content, to find drift                                                       |
 | `scripts/sync_local.sh`       | copies `files/` into the checkouts beside this one                                                                                    |

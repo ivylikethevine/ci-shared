@@ -151,7 +151,16 @@ history) and 28 (say-hi's new Dockerfiles). Later: item 8, and the candidates
 - **Done:** `scripts/go/config` in place of `config.py`, and what every later
   program uses: the module `scripts/go.mod`, `scripts/go.sh`, `.golangci.yml`,
   `golangci-lint` in the mise list and lock, and the Go step of
-  `tests/coverage.sh` ([CHANGELOG](CHANGELOG.md)).
+  `tests/coverage.sh`; then `scripts/go/template` in place of the awk and jq
+  in `lib.sh`'s `ci_rows`, `ci_is_template` and `ci_render` and
+  `mise_lock.sh`'s marker pass, on `scripts/go/internal/repos`, the reader
+  both programs share ([CHANGELOG](CHANGELOG.md)).
+- **Open in the template step:** `repos`' `carried` still refuses `&` and `\`
+  in a template value, for awk's `gsub`, which no longer renders; `%` stays
+  refused, since a row spells a space `%20`. A value holding `*`, `?` or `[`
+  is passed, and the scripts that split a row's pairs unquoted
+  (`ci_render "$path" $vars`) would glob it against the working directory.
+  A `shared:endif` with no block open is passed silently, as the awk did.
 - **Where it fits less:** the shared scripts in `files/.github/scripts/` (7,
   1,478 lines) run in every target's CI from a checkout, where a Go program
   needs a toolchain or a built binary on the runner; `files/.claude/plan-scan`
@@ -162,9 +171,7 @@ history) and 28 (say-hi's new Dockerfiles). Later: item 8, and the candidates
   `proxy.golang.org`, added to their allow lists; `Canary` builds it too. The
   `ubuntu-26.04` image's software list has Go 1.25, 1.26 and 1.27; which one
   is on `PATH` was not read, and `go.mod` asks for 1.25.
-- **Next, in this order:** `lib.sh`'s `ci_rows`, `ci_is_template` and
-  `ci_render` with `mise_lock.sh`'s marker pass, which parse the same markers
-  in awk; then the Python that reads the API (`gh_api.py`,
+- **Next, in this order:** the Python that reads the API (`gh_api.py`,
   `job_durations.py`, `retried_timeouts.py`) and `near_census.py`; then
   `rulesets.sh`, `check_protection.sh` and `sync_remote.sh` on the same API
   client.

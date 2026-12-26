@@ -6,6 +6,24 @@ force; nothing checks this file.
 
 ## 2026-12-26
 
+### The template markers are read in Go
+
+- Roadmap item 35's second step: `scripts/go/template` does what the awk and
+  jq in `lib.sh`'s `ci_rows`, `ci_is_template` and `ci_render` and
+  `mise_lock.sh`'s `annotate` and `strip` did. The bash functions keep their
+  names and arguments and call it. For this tree, its rows, all 230
+  renderings and `is-template` over the 57 files of `files/` were byte for
+  byte the old functions'.
+- `scripts/go/internal/repos` holds what `config` read `repos/` with, so
+  `template rows` reads the same entries.
+- `lib.sh` builds `template` once when it is sourced and runs the binary
+  straight after: each `scripts/go.sh` call checks the build, about 19 ms,
+  and a sync renders every path each target receives.
+- What differs: a rendering that fails prints nothing, where the awk had
+  printed the lines before the fault, and a `KEY=VALUE` pair without `=` is
+  refused.
+- `tests/template_test.sh` holds the program's commands and every failure.
+
 ### `config.py` is a Go program
 
 - Roadmap item 35's first step: `scripts/go/config` validates `repos/` and

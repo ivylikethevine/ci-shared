@@ -1,24 +1,13 @@
-// Config reads and validates every repos/<name>.toml, and prints them as one
-// JSON list, sorted by name.
+// Config reads and validates every repos/<name>.toml (internal/repos says
+// what an entry holds), and prints them as one JSON list, sorted by name.
 //
 //	scripts/go.sh config          the targets
 //	scripts/go.sh config --self   this repository's own entry, or null
 //
 // $CI_SHARED_DIR is the tree holding repos/, files/ and rulesets/, which
-// go.sh sets to this checkout where the caller has not. Each entry is the
-// file's table with `name` (the file's stem) and `token_secret`
-// (SYNC_TOKEN_<NAME>, the secret holding its sync token) added and every
-// optional key filled in. A target also receives the `files` of each group its
-// `base` names (`true` is repos/_base.toml, a list names repos/_<group>.toml
-// stems), less those its `skip` names, and its `files` print sorted with them;
-// `values` are template values every template it receives takes; `canary` is
-// the command scripts/canary.sh runs in it, [] for none. A repos/ file starting
-// with _ is a group, no target. --self prints instead the entry of
-// rulesets/self.toml, this repository's own values in the shared main ruleset,
-// named after its repository, or null without one; it is no target. Any
-// problem in any file, an unknown key included, prints one line per problem to
-// stderr and exits 1 with nothing on stdout, so no caller acts on a partial or
-// misread config.
+// go.sh sets to this checkout where the caller has not. Any problem in any
+// file prints one line per problem to stderr and exits 1 with nothing on
+// stdout, so no caller acts on a partial or misread config.
 package main
 
 import (
@@ -28,6 +17,8 @@ import (
 	"os"
 	"slices"
 	"strings"
+
+	"ci-shared/scripts/go/internal/repos"
 )
 
 const (
@@ -55,11 +46,9 @@ func run(args []string, root string, stdout, stderr io.Writer) int {
 		return complain(stderr, statusUsage, "usage: CI_SHARED_DIR=DIR config [--self]")
 	}
 
-	src := &source{root: root, problems: nil}
-	targets, self := src.read()
-
-	if len(src.problems) > none {
-		return complain(stderr, statusFailed, src.problems...)
+	targets, self, problems := repos.Read(root)
+	if len(problems) > none {
+		return complain(stderr, statusFailed, problems...)
 	}
 
 	var printed any = targets

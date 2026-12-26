@@ -1,4 +1,4 @@
-package main
+package repos
 
 import (
 	"encoding/json"
@@ -12,12 +12,12 @@ const actionsApp = 15368
 // entryOf is what the file prints under name: its repository and the
 // repository settings scripts/rulesets.sh compares, the main ruleset's own
 // values and whether releases are immutable.
-func (f file) entryOf(name, repository string, data table) entry {
+func (f file) entryOf(name, repository string, data table) Entry {
 	immutable := f.boolAt("immutable_releases", data, "immutable_releases")
 	sets := f.tableAt("rulesets", data, "rulesets")
 	f.checkKeys("rulesets: ", sets, "main")
 
-	return entry{
+	return Entry{
 		Name:              name,
 		TokenSecret:       tokenSecret(name),
 		Repository:        repository,

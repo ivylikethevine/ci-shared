@@ -1,4 +1,4 @@
-package main
+package repos
 
 import (
 	"errors"
@@ -30,7 +30,7 @@ const (
 
 // read is every target, sorted by name, and this repository's own entry, nil
 // without one.
-func (s *source) read() ([]target, *entry) {
+func (s *source) read() ([]Target, *Entry) {
 	stems := s.repoFiles()
 	names := slices.DeleteFunc(slices.Clone(stems), isGroup)
 
@@ -39,7 +39,7 @@ func (s *source) read() ([]target, *entry) {
 	}
 
 	groups := s.readGroups(slices.DeleteFunc(stems, isTarget))
-	targets := make([]target, none, len(names))
+	targets := make([]Target, none, len(names))
 
 	for _, name := range names {
 		if found := s.readTarget(name, groups); found != nil {
@@ -98,7 +98,7 @@ func (s *source) readGroups(stems []string) map[string][]string {
 }
 
 // readTarget is the target of that name, nil when its file cannot be read.
-func (s *source) readTarget(name string, groups map[string][]string) *target {
+func (s *source) readTarget(name string, groups map[string][]string) *Target {
 	opened, data, ok := s.open(repoFile(name),
 		"repository", "sync_branch", keyBase, keySkip, keyFiles, keyValues, keyTemplates,
 		"rulesets", "immutable_releases", "canary")
@@ -119,8 +119,8 @@ func (s *source) readTarget(name string, groups map[string][]string) *target {
 	files := opened.received(data, groups)
 	values := opened.templateValues(keyValues, opened.tableAt(keyValues, data, keyValues))
 
-	return &target{
-		entry:      opened.entryOf(name, repository, data),
+	return &Target{
+		Entry:      opened.entryOf(name, repository, data),
 		SyncBranch: branch,
 		Files:      files,
 		Values:     values,
@@ -217,7 +217,7 @@ func (f file) templates(
 }
 
 // readSelf is this repository's own entry, nil without its file.
-func (s *source) readSelf() *entry {
+func (s *source) readSelf() *Entry {
 	_, err := os.Stat(filepath.Join(s.root, selfFile))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -238,7 +238,7 @@ func (s *source) readSelf() *entry {
 // checkSecrets reports two entries whose tokens would share a secret.
 // Repositories cannot collide: each target ends in its file's name, and this
 // repository's name is no target's.
-func (s *source) checkSecrets(targets []target, self *entry) {
+func (s *source) checkSecrets(targets []Target, self *Entry) {
 	owners := map[string]string{}
 	claim := func(where, secret string) {
 		if owner, taken := owners[secret]; taken {

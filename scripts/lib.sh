@@ -6,6 +6,21 @@ CI_SCRIPTS_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # or the one CI_SHARED_DIR names (the tests' fixtures)
 CI_SHARED_DIR="${CI_SHARED_DIR:-$(dirname "$CI_SCRIPTS_DIR")}"
 
+# scripts/go/template, built once here and run straight from its binary after:
+# ci_render runs once per path a target receives, where go.sh would check the
+# build each time. Empty when it did not build, which every call through
+# _ci_template then fails on.
+CI_TEMPLATE="${CI_GO_BIN:-$(dirname "$CI_SCRIPTS_DIR")/local/bin}/template"
+"$CI_SCRIPTS_DIR/go.sh" --build template || CI_TEMPLATE=""
+
+_ci_template() {
+  if [ -z "$CI_TEMPLATE" ]; then
+    echo "scripts/go/template did not build" >&2
+    return 2
+  fi
+  CI_SHARED_DIR="$CI_SHARED_DIR" "$CI_TEMPLATE" "$@"
+}
+
 # ci_load - reads every repos/<name>.toml into CI_CONFIGS as one JSON list
 # (scripts/go/config), or fails when any of them is invalid. Each script runs it
 # once before the helpers below, which read CI_CONFIGS.
@@ -90,38 +105,11 @@ ci_repos() {
 # ci_rows [NAME...] - prints a row per path each target, or each NAME alone,
 # receives: the target's name, the path in files/, then any key=value pairs
 # its template takes, a space in a value spelled `%20` so the row splits on
-# spaces (ci_render decodes it; scripts/go/config keeps `%` out of values). A
-# template's pairs are `repo=<name>`, set by nothing but the target's name,
-# then the target's `values`, then the path's own. Fails as ci_repos does on a
-# NAME that is no target.
+# spaces (scripts/go/template says which pairs). Fails, naming it, on a NAME
+# that is no target.
 # shellcheck disable=SC2120 # NAME is optional
 ci_rows() {
-  local name path values vars
-  local -A template=()
-  ci_repos "$@" >/dev/null || return 1
-  # unit separators between the fields, since IFS whitespace would merge empty ones
-  ci_configs | jq -r '
-    def pairs: [to_entries[] | "\(.key)=\(.value | gsub(" "; "%20"))"] | join(" ");
-    .[] | select($ARGS.positional == [] or (.name | IN($ARGS.positional[])))
-    | .name as $n
-    | .templates as $t
-    | (.values | pairs) as $v
-    | .files[]
-    | [$n, ., $v, ($t[.] // {} | pairs)]
-    | join("\u001f")' --args "$@" |
-    while IFS=$'\x1f' read -r name path values vars; do
-      # each path read for markers once, however many targets receive it
-      if [ -z "$vars" ] && [ -z "${template[$path]:-}" ]; then
-        template[$path]=no
-        if ci_is_template "$path"; then template[$path]=yes; fi
-      fi
-      if [ -n "$vars" ] || [ "${template[$path]}" = yes ]; then
-        vars="$values${values:+${vars:+ }}$vars"
-        echo "$name $path repo=$name${vars:+ $vars}"
-      else
-        echo "$name $path"
-      fi
-    done
+  _ci_template rows "$@"
 }
 
 # ci_targets <name> <rows> - target <name>'s lines of ci_rows' <rows>, without
@@ -258,74 +246,14 @@ ci_immutable_releases() {
 
 # ci_is_template <path> - files/<path> carries a shared: marker or `__repo__`
 ci_is_template() {
-  grep -qE '^[[:space:]]*(# |<!-- )shared:(if|unless|else|endif)|__repo__' "$CI_SHARED_DIR/files/$1"
+  _ci_template is-template "$1"
 }
 
 # ci_render <path> [key=value...] - prints files/<path> as one target receives
-# it. A template marks lines with `shared:if <key>` or `shared:unless <key>`
-# up to `shared:endif`, kept when <key> is set or unset, or with
-# `shared:if <key>=<value>[,<value>...]`, kept when <key> has one of those
-# values; an optional `shared:else` keeps the lines up to `shared:endif` when
-# the block's own lines go. Each marker is a `#` comment line, or `<!-- -->` in
-# Markdown. It spells a value `__<key>__`; `repo` is the target's name. The
-# marker lines never reach the target. A value's spaces arrive as `%20`
-# (ci_targets' encoding, since the pairs travel as one line of words). A file
-# with neither markers nor values is printed as it is; a `shared:else` outside
-# a block, or a second one in a block, fails.
+# it, given the pairs of its row of ci_rows (scripts/go/template says how a
+# template marks its blocks and values). Fails on a misplaced `shared:else`.
 ci_render() {
-  local path="$1" src="$CI_SHARED_DIR/files/$1"
-  shift
-  if [ $# -eq 0 ] && ! ci_is_template "$path"; then
-    cat "$src"
-    return
-  fi
-  awk -v vars="$*" '
-    BEGIN {
-      n = split(vars, kv, " ")
-      for (i = 1; i <= n; i++) {
-        eq = index(kv[i], "=")
-        v = substr(kv[i], eq + 1)
-        gsub(/%20/, " ", v)
-        val[substr(kv[i], 1, eq - 1)] = v
-      }
-    }
-    /^[[:space:]]*(# |<!-- )shared:(if|unless) [A-Za-z_]+(=[^[:space:]]+)?( -->)?[[:space:]]*$/ {
-      cond = $0
-      sub(/^[[:space:]]*(# |<!-- )shared:/, "", cond)
-      sub(/( -->)?[[:space:]]*$/, "", cond)
-      unless = (cond ~ /^unless /)
-      sub(/^(if|unless) /, "", cond)
-      eq = index(cond, "=")
-      hit = 0
-      if (eq) {
-        k = substr(cond, 1, eq - 1)
-        n = split(substr(cond, eq + 1), alts, ",")
-        for (i = 1; i <= n; i++) if ((k in val) && val[k] == alts[i]) hit = 1
-      } else {
-        hit = (cond in val)
-      }
-      depth++
-      skip[depth] = unless ? hit : !hit
-      elsed[depth] = 0
-      next
-    }
-    /^[[:space:]]*(# |<!-- )shared:else( -->)?[[:space:]]*$/ {
-      if (depth == 0 || elsed[depth]) {
-        print FILENAME ":" FNR ": shared:else " (depth ? "repeated in one block" : "outside a block") >"/dev/stderr"
-        exit 1
-      }
-      elsed[depth] = 1
-      skip[depth] = !skip[depth]
-      next
-    }
-    /^[[:space:]]*(# |<!-- )shared:endif( -->)?[[:space:]]*$/ { depth--; next }
-    {
-      for (d = 1; d <= depth; d++) if (skip[d]) next
-      line = $0
-      for (k in val) gsub("__" k "__", val[k], line)
-      print line
-    }
-  ' "$src"
+  _ci_template render "$@"
 }
 
 # ci_upload_blob <slug> <file> - uploads the file as a blob and checks GitHub
