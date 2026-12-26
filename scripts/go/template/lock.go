@@ -6,6 +6,8 @@ import (
 	"os"
 	"regexp"
 	"strings"
+
+	"ci-shared/scripts/go/internal/render"
 )
 
 const (
@@ -60,7 +62,7 @@ func annotate(fragment, lock string) (string, error) {
 	}
 
 	marked := markedLock{places: places, out: []string{}, blanks: none, shut: none}
-	for _, line := range lines(text) {
+	for _, line := range render.Lines(text) {
 		err = marked.add(line)
 		if err != nil {
 			return "", err
@@ -119,7 +121,7 @@ func conditions(name string, text []byte) (map[string]condition, error) {
 	found := map[string]condition{}
 	walk := fragmentWalk{depth: none, opening: map[int]string{}, inTools: false}
 
-	for index, line := range lines(text) {
+	for index, line := range render.Lines(text) {
 		if fragmentElse.MatchString(line) {
 			return nil, fmt.Errorf("%s:%d: %w", name, index+firstLine, errElseInFragment)
 		}
@@ -185,7 +187,7 @@ func strip(name string) (string, error) {
 
 	kept := []string{}
 
-	for _, line := range lines(text) {
+	for _, line := range render.Lines(text) {
 		if !stripped.MatchString(line) {
 			kept = append(kept, line+newline)
 		}

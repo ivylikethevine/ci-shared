@@ -1,6 +1,6 @@
-// Package gh reads GitHub's API through `gh api`, with whatever token gh
-// holds or GH_TOKEN names, and tries a call again when GitHub answered it
-// with a 5xx.
+// Package gh calls GitHub's API through `gh api`, with whatever token gh
+// holds or GH_TOKEN names. A read is tried again when GitHub answered it
+// with a 5xx; a write is sent once.
 package gh
 
 import (
@@ -38,7 +38,8 @@ type Error struct {
 
 func (e *Error) Error() string { return e.Endpoint + ": " + e.Reason }
 
-// answer is what gh printed for a GET, its stderr trimmed, and how it exited.
+// answer is what gh printed for a call, its stderr trimmed, and how it
+// exited.
 type answer struct {
 	body   []byte
 	reason string
@@ -51,13 +52,31 @@ type Client struct {
 	Token string
 }
 
+// Field is a field gh sends: as a string, or, Typed, as true, false or a
+// number.
+type Field struct {
+	Key   string
+	Value string
+	Typed bool
+}
+
+// Request is a call that writes: its method, POST when empty, and the fields
+// gh sends or a body it sends as JSON.
+type Request struct {
+	Method string
+	Fields []Field
+	Body   any
+}
+
 // Get decodes the answer to a GET of the endpoint into the value, with the
 // environment's token.
 func Get(endpoint string, into any) error { return Client{Token: ""}.Get(endpoint, into) }
 
 // Get decodes the answer to a GET of the endpoint into the value.
 func (c Client) Get(endpoint string, into any) error {
-	got := c.call(endpoint)
+	args := []string{"api", endpoint}
+
+	got := c.run(args, nil)
 	for _, delay := range []time.Duration{firstRetry, secondRetry} {
 		if got.err == nil || !serverError.MatchString(got.reason) {
 			break
@@ -65,14 +84,75 @@ func (c Client) Get(endpoint string, into any) error {
 
 		time.Sleep(delay)
 
-		got = c.call(endpoint)
+		got = c.run(args, nil)
 	}
 
 	if got.err != nil {
 		return &Error{Endpoint: endpoint, Reason: cmp.Or(got.reason, got.err.Error())}
 	}
 
-	err := json.Unmarshal(got.body, into)
+	return decode(endpoint, got.body, into)
+}
+
+// Send makes the request of the endpoint, and decodes the answer into the
+// value, unless it is nil.
+func (c Client) Send(endpoint string, request *Request, into any) error {
+	input, err := encode(request.Body)
+
+	got := answer{body: nil, reason: "", err: err}
+	if err == nil {
+		got = c.run(request.arguments(endpoint), input)
+	}
+
+	if got.err != nil {
+		return &Error{Endpoint: endpoint, Reason: cmp.Or(got.reason, got.err.Error())}
+	}
+
+	if into == nil {
+		return nil
+	}
+
+	return decode(endpoint, got.body, into)
+}
+
+// arguments are gh's for the request of the endpoint.
+func (r *Request) arguments(endpoint string) []string {
+	args := []string{"api"}
+	if r.Method != "" {
+		args = append(args, "-X", r.Method)
+	}
+
+	args = append(args, endpoint)
+
+	for _, field := range r.Fields {
+		flag := "-f"
+		if field.Typed {
+			flag = "-F"
+		}
+
+		args = append(args, flag, field.Key+"="+field.Value)
+	}
+
+	// a body goes on stdin alone: with --input, gh would send the fields in
+	// the query string
+	if r.Body != nil {
+		args = append(args, "--input", "-")
+	}
+
+	return args
+}
+
+// encode is the body as JSON, or nothing for no body.
+func encode(body any) ([]byte, error) {
+	if body == nil {
+		return nil, nil
+	}
+
+	return json.Marshal(body) //nolint:wrapcheck // Send names the endpoint
+}
+
+func decode(endpoint string, body []byte, into any) error {
+	err := json.Unmarshal(body, into)
 	if err != nil {
 		return fmt.Errorf("%s: %w", endpoint, err)
 	}
@@ -89,12 +169,13 @@ func (c Client) environment() []string {
 	return append(os.Environ(), "GH_TOKEN="+c.Token)
 }
 
-func (c Client) call(endpoint string) answer {
+func (c Client) run(args []string, input []byte) answer {
 	var stdout, stderr bytes.Buffer
 
-	//nolint:gosec // gh's own argument: no shell reads the endpoint
-	cmd := exec.CommandContext(context.Background(), "gh", "api", endpoint)
+	//nolint:gosec // gh's own arguments: no shell reads them
+	cmd := exec.CommandContext(context.Background(), "gh", args...)
 	cmd.Env = c.environment()
+	cmd.Stdin = bytes.NewReader(input)
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	err := cmd.Run()

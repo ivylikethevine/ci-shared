@@ -51,14 +51,16 @@ them, or make the repository a target.
 | `scripts/go/retried-timeouts/` | logs each job that timed out and passed when rerun, under `local/`                                                                    |
 | `scripts/go/near-census/`      | scores how alike the checkouts' copies of each shared path are, to find files for `files/`                                            |
 | `scripts/go/internal/repos/`   | reads and validates `repos/` and `rulesets/self.toml` for the programs                                                                |
-| `scripts/go/internal/gh/`      | reads GitHub's API through `gh api`, a page at a time, trying a 5xx again                                                             |
+| `scripts/go/internal/gh/`      | calls GitHub's API through `gh api`: reads a page at a time, trying a 5xx again, and writes once                                      |
+| `scripts/go/internal/render/`  | renders a file of `files/` as a target receives it, and says which paths a target receives as templates                               |
+| `scripts/go/internal/protect/` | checks a repository's `main` and `dev` are protected from its token                                                                   |
 | `scripts/go/internal/cli/`     | the flags and the line-at-a-time output the programs that run long share                                                              |
 | `scripts/usage.sh`             | writes `USAGE.md`; `--check` fails when it is stale                                                                                   |
 | `scripts/census.sh`            | groups the CI and tooling files local checkouts share by content, to find drift                                                       |
 | `scripts/sync_local.sh`        | copies `files/` into the checkouts beside this one                                                                                    |
 | `scripts/canary.sh`            | runs each target's `canary` command on a clone of its sync branch with `files/` written in                                            |
 | `scripts/mise_lock.sh`         | writes or bumps the shared mise lock, or checks it and each target's rendering against mise's own                                     |
-| `scripts/sync_remote.sh`       | opens or updates a pull request per target through the GitHub API                                                                     |
+| `scripts/go/sync-remote/`      | opens or updates a pull request per target through the GitHub API                                                                     |
 | `scripts/go/protection/`       | fails unless each target's `main` and `dev` are protected from its token                                                              |
 | `scripts/go/rulesets/`         | renders `rulesets/` for a target, or diffs it against the live rulesets                                                               |
 | `scripts/sync_prs.sh`          | reports each target's open sync pull request: its age and its checks                                                                  |
@@ -109,7 +111,7 @@ exceptions: a target's own tools and entries live here too, in its
 disagree across the local checkouts, shared here or not; `--gaps` lists, per shared
 file, the targets holding a copy their `repos/<name>.toml` does not list (which
 the sync never refreshes) and the targets holding none. On GitHub, the weekly
-`sync.yml` run's `scripts/sync_remote.sh --drift` fails for each target whose
+`sync.yml` run's `scripts/go.sh sync-remote --drift` fails for each target whose
 shared files differ from `files/` with no sync pull request open: one edited
 by hand, or whose pull request was closed unmerged. The same run's
 `scripts/go.sh rulesets diff` fails for each target whose rulesets differ from
@@ -284,7 +286,7 @@ Contents write lets a token push any branch of its target, not just
 `ci-sync`. The rulesets on each target's `main` and `dev` keep it to pull
 requests, provided the App can bypass them only through a pull request; it is
 no bypass actor, so it cannot. `scripts/go.sh protection` checks this and
-fails closed on any error; `scripts/sync_remote.sh` runs it on each target
+fails closed on any error; `scripts/go.sh sync-remote` runs it on each target
 before writing to it, and a target that fails gets nothing while the others
 still sync.
 
@@ -294,7 +296,7 @@ is unset.
 ## The signing key
 
 Both rulesets require signed commits, and GitHub blocks every merge method
-while a pull request holds an unsigned one, so `sync_remote.sh` signs each
+while a pull request holds an unsigned one, so `sync-remote` signs each
 sync commit. The key is an SSH key used for nothing else:
 
 - **Private half:** the `sync` environment's secret `SYNC_SIGNING_KEY`, the

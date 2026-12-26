@@ -68,6 +68,21 @@ func Choose(covered []Covered, names []string) ([]Covered, error) {
 	}), nil
 }
 
+// ChooseTargets is the targets the names give, in the targets' order, or all
+// of them when there are no names; a name that is no target fails, named.
+func ChooseTargets(targets []Target, names []string) ([]*Target, error) {
+	covered, err := Choose(CoveredOf(targets, nil), names)
+
+	chosen := make([]*Target, none, len(covered))
+	for i := range targets {
+		if Named(covered, targets[i].Name) != nil {
+			chosen = append(chosen, &targets[i])
+		}
+	}
+
+	return chosen, err
+}
+
 // Token is the entry's sync token from its secret's variable, else the
 // fallback, the token the program started with.
 func (e *Entry) Token(fallback string) (string, error) {

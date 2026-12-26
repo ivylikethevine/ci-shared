@@ -6,6 +6,30 @@ force; nothing checks this file.
 
 ## 2026-12-26
 
+### `sync_remote.sh` is a Go program
+
+- Roadmap item 35's seventh step: `scripts/go.sh sync-remote [--dry-run |
+--drift] [NAME...]` in place of `scripts/sync_remote.sh`, which `sync.yml`
+  runs for the drift check and the sync. It renders each path in-process
+  through `internal/render`, which `template` now reads too, checks each
+  target through `internal/protect`, which `protection` now reads too, and
+  writes through `internal/gh`'s `Send`: the same `-X`, `-f`, `-F` and
+  `--input -` calls `gh api` made, once each.
+- It hashes each blob and the signed commit itself, as git's object ids,
+  and still signs with `ssh-keygen -Y sign`; the key leaves the environment
+  for a file of its own before gh runs, as before.
+- Run against the bash over thirteen of the suite's scenarios, it made the
+  same calls in the same order and wrote the same job summary, but where the
+  fake GitHub's commit check was empty: its commit handler hashed with `git
+hash-object`, which refuses the fixture's tree id `tree2`, so the id it
+  answered and the one bash expected were both empty and compared equal. The
+  fake now hashes `--literally`, and the program's check of the stored
+  commit holds.
+- What differs: a failed call names its endpoint before gh's reason; a
+  failed blob names its path, not a temporary file; a read GitHub answered
+  with a 5xx is tried twice more; and a template that cannot render, or a
+  job summary that cannot be opened or written, fails as the rest do.
+
 ### `check_protection.sh` is a Go program
 
 - Roadmap item 35's sixth step: `scripts/go.sh protection [NAME...]` in place

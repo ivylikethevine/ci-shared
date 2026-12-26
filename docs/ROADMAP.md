@@ -160,7 +160,9 @@ history) and 28 (say-hi's new Dockerfiles). Later: item 8, and the candidates
   of `near_census.py`, the last Python in `scripts/`; then
   `scripts/go/rulesets` in place of `rulesets.sh`, with `internal/gh`'s
   `Client` carrying a target's token; then `scripts/go/protection` in place
-  of `check_protection.sh`, which `sync_remote.sh` runs before it writes
+  of `check_protection.sh`; then `scripts/go/sync-remote` in place of
+  `sync_remote.sh`, on `internal/render` and `internal/protect`, which the
+  template and protection programs now share with it
   ([CHANGELOG](CHANGELOG.md)).
 - **Where it fits less:** the shared scripts in `files/.github/scripts/` (7,
   1,478 lines) run in every target's CI from a checkout, where a Go program
@@ -171,14 +173,17 @@ history) and 28 (say-hi's new Dockerfiles). Later: item 8, and the candidates
   (`checks.yml`'s `Checks` and `Coverage`, and `sync.yml`'s `Sync`) reach
   `proxy.golang.org`, added to their allow lists; `Canary` builds it too. The
   `ubuntu-26.04` image's software list has Go 1.25, 1.26 and 1.27; which one
-  is on `PATH` was not read, and `go.mod` asks for 1.25. `sync.yml`'s ruleset
-  comparison and protection check run `scripts/go.sh rulesets diff` and
-  `scripts/go.sh protection`, which no `Sync` run has yet.
-- **Next:** `sync_remote.sh`, which writes, so `internal/gh` grows `-X` and
-  `--input`.
-- **Verify first:** which of the scripts left after those are wrappers that
-  stay bash; and whether `codeql.yml` should scan `go` here beside `actions`,
-  which adds a required check to `rulesets/self.toml`.
+  is on `PATH` was not read, and `go.mod` asks for 1.25. `sync.yml` runs
+  `scripts/go.sh rulesets diff`, `scripts/go.sh protection` and
+  `scripts/go.sh sync-remote`, which no `Sync` run has yet: the first is a
+  `workflow_dispatch` with `dry-run`, which writes nothing, before a run
+  that writes.
+- **Next:** which of the scripts left are wrappers that stay bash
+  (`apply_bumps.sh`, `bump_pins.sh`, `bump_pr.sh`, `canary.sh`, `census.sh`,
+  `check.sh`, `egress_*.sh`, `mise_lock.sh`, `own_files.sh`, `stale_pins.sh`,
+  `sync_local.sh`, `sync_prs.sh`, `usage.sh`); and whether `codeql.yml`
+  should scan `go` here beside `actions`, which adds a required check to
+  `rulesets/self.toml`.
 
 ### Checks to add
 
@@ -438,6 +443,8 @@ with a per-repository tail is a template, not a per-repository file.
   them.
 - Item 27: `typescript` goes in a say-hi block of the shared package file for
   now, not in what every target installs.
+- Item 35: `scripts/go.sh protection` does not check each repository's name
+  and branch again after `internal/repos` has read and checked them.
 - Item 8: a shared push ruleset is not worth it while one maintainer works the
   targets and `gitleaks` runs on every push.
 - Item 14: `plan-scan` gets no default `plan-scan.paths` over `CLAUDE.md`,

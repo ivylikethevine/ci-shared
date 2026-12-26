@@ -45,8 +45,9 @@ import (
 	"io"
 	"math"
 	"os"
-	"path/filepath"
 	"strings"
+
+	"ci-shared/scripts/go/internal/render"
 )
 
 const (
@@ -150,17 +151,14 @@ func dispatch(args []string, root string) (string, error) {
 	return called.run(root, rest)
 }
 
-// shared is the file at path under the tree's files/.
-func shared(root, path string) string { return filepath.Join(root, "files", path) }
-
 // checkTemplate is is-template's answer for files/PATH: nil for a template.
 func checkTemplate(root string, args []string) (string, error) {
-	data, err := os.ReadFile(shared(root, args[first]))
+	data, err := os.ReadFile(render.Shared(root, args[first])) //nolint:gosec // the caller names it
 	if err != nil {
 		return "", fail(statusUnreadable, err.Error())
 	}
 
-	if !isTemplate(data) {
+	if !render.IsTemplate(data) {
 		return "", fail(statusNoTemplate)
 	}
 
@@ -180,14 +178,4 @@ func complain(stderr io.Writer, status int, message string) int {
 	}
 
 	return status
-}
-
-// lines are the data's lines as awk and grep read them: each without its
-// newline, and a last line that lacks one still a line.
-func lines(data []byte) []string {
-	if len(data) == none {
-		return nil
-	}
-
-	return strings.Split(strings.TrimSuffix(string(data), newline), newline)
 }
