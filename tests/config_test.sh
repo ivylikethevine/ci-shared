@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# scripts/config.py: a valid repos/ prints as JSON with every optional key
+# scripts/go/config: a valid repos/ prints as JSON with every optional key
 # filled in; each kind of mistake prints its own line and nothing on stdout.
 # shellcheck disable=SC2329 # t_main calls the test_* functions by name
 # shellcheck source=./lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-# config [--self] - config.py over the tree, stdout in $T/out, stderr in $T/err
+# config [--self] - the program over the tree, stdout in $T/out, stderr in $T/err
 config() {
   T_RC=0
-  python3 -I "$SCRIPTS/config.py" "$@" "$T/tree" >"$T/out" 2>"$T/err" || T_RC=$?
+  "$SCRIPTS/go.sh" config "$@" >"$T/out" 2>"$T/err" || T_RC=$?
 }
 
 test_fills_in_the_optional_keys() {
@@ -115,7 +115,7 @@ EOF
     "repos/three.toml: rulesets.main.code_scanning_tools must be a list of names" \
     "repos/three.toml: rulesets.main.code_quality must be true or false" \
     "repos/three.toml: rulesets.main.code_coverage must set minimum_coverage and max_coverage_drop" \
-    "repos/four.toml: each required status check is {context, integration_id}, not {'context': 1}" \
+    "repos/four.toml: each required status check is {context, integration_id}, not {\"context\":1}" \
     "repos/four.toml: immutable_releases must be true or false" \
     "repos/four.toml: canary must be a list of words, a command and its arguments" \
     "rulesets/self.toml: unknown key 'sync_branch'" \
@@ -213,6 +213,65 @@ test_an_empty_repos_fails() {
   config
   t_rc 1
   t_in "$T/err" "repos/ holds no <name>.toml"
+  # no repos/ at all
+  rmdir "$T/tree/repos"
+  config
+  t_rc 1
+  t_in "$T/err" "/tree/repos: no such file or directory" "repos/ holds no <name>.toml"
+}
+
+test_reads_status_checks_in_either_form() {
+  t_target a main
+  t_toml a <<'EOF'
+[[rulesets.main.required_status_checks]]
+context = "ci"
+[[rulesets.main.required_status_checks]]
+context = "app"
+integration_id = 7
+[rulesets.main.code_coverage]
+minimum_coverage = 90
+max_coverage_drop = 1
+EOF
+  config
+  t_rc 0
+  t_eq "$(jq -c '.[0].rulesets.main | [.required_status_checks, .code_coverage]' "$T/out")" \
+    '[[{"context":"ci","integration_id":15368},{"context":"app","integration_id":7}],{"minimum_coverage":90,"max_coverage_drop":1}]' \
+    "the checks and the coverage rule"
+  t_target a main
+  t_toml a <<'EOF'
+[rulesets.main]
+required_status_checks = [5, { context = "x", integration_id = "7" }, { context = "x", id = 7 }, { context = inf }]
+EOF
+  config
+  t_rc 1
+  local each="repos/a.toml: each required status check is {context, integration_id}, not"
+  t_in "$T/err" "$each 5" "$each {\"context\":\"x\",\"integration_id\":\"7\"}" \
+    "$each {\"context\":\"x\",\"id\":7}" "$each map[context:+Inf]"
+}
+
+test_an_unreadable_target_is_named() {
+  t_target a main
+  echo 'files = ' >"$T/tree/repos/b.toml"
+  config
+  t_rc 1
+  t_in "$T/err" "repos/b.toml: "
+}
+
+test_refuses_an_unknown_argument() {
+  config --all
+  t_rc 2
+  t_in "$T/err" "usage: CI_SHARED_DIR=DIR config [--self]"
+}
+
+test_a_stream_that_cannot_be_written_fails() {
+  t_target a main
+  T_RC=0
+  "$SCRIPTS/go.sh" config >/dev/full 2>"$T/err" || T_RC=$?
+  t_rc 1
+  t_in "$T/err" "stdout: "
+  T_RC=0
+  "$SCRIPTS/go.sh" config --all 2>/dev/full || T_RC=$?
+  t_rc 1
 }
 
 t_main

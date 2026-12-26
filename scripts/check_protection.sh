@@ -90,7 +90,7 @@ fi
 
 failed=0
 while read -r slug base extra; do
-  # the sync writes only to rows this check covers: config.py's SLUG and
+  # the sync writes only to rows this check covers: scripts/go/config's repositoryOf and
   # BRANCHES again, checked here too so a misread config fails closed; `-`
   # is this repository, whose main alone is checked
   if [[ ! $slug =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || [ -n "$extra" ] ||

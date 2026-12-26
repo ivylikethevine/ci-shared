@@ -5,7 +5,12 @@
 # T_JOBS at a time (default the CPUs, at most 4), prints each output whole in the
 # order given, and sets FAILED to how many failed
 run_parallel() {
-  local logs name running=0 limit
+  local logs name running=0 limit program
+  # each Go program built once here, so the suites side by side find it current
+  # and none writes a binary another is running
+  for program in "$(dirname "${BASH_SOURCE[0]}")"/../scripts/go/*/main.go; do
+    "$(dirname "${BASH_SOURCE[0]}")/../scripts/go.sh" --build "$(basename "$(dirname "$program")")" || exit 1
+  done
   limit="${T_JOBS:-$(nproc 2>/dev/null || echo 2)}"
   [ -n "${T_JOBS:-}" ] || [ "$limit" -le 4 ] || limit=4
   logs="$(mktemp -d "${TMPDIR:-/tmp}/ci-shared-parallel.XXXXXX")"

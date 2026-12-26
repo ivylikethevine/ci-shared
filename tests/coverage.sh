@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Runs every suite under bashcov and coverage.py, and fails unless every
 # statement of scripts/*.sh ran (tests/coverage.py says how a statement is
-# judged from bashcov's lines) and every line and branch of the Python in
-# scripts/ and tests/ did (pyproject.toml's [tool.coverage]). The checks
+# judged from bashcov's lines), every line and branch of the Python in
+# scripts/ and tests/ did (pyproject.toml's [tool.coverage]) and every block of
+# the Go in scripts/go/ did, in the programs the suites run. The checks
 # workflow's coverage job runs it.
 #
 #   tests/coverage.sh [OUT]
@@ -44,6 +45,11 @@ python="$(command -v python3)"
 }
 export COVERAGE_FILE="$out/python/.coverage"
 mkdir -p "$out/python" "$out/bin" "$out/bashcov"
+
+# scripts/go.sh builds each program to count what it runs, into a folder of its
+# own, and each run writes its counts under GOCOVERDIR
+export GOFLAGS="${GOFLAGS:-} -cover" GOCOVERDIR="$out/go" CI_GO_BIN="$out/gobin"
+mkdir -p "$GOCOVERDIR"
 
 # The suites run python3 from PATH, the shebangs included: a file of this
 # repository runs under coverage, anything else as it is. The interpreter's
@@ -93,4 +99,17 @@ echo "reports: $out/bashcov/<suite>/index.html"
 "$python" -I "$repo/tests/coverage.py" "$out"/bashcov/*/.resultset.json "$repo"/scripts/*.sh || rc=1
 "$python" -m coverage combine --rcfile="$repo/pyproject.toml" --quiet "$out/python"
 "$python" -m coverage report --rcfile="$repo/pyproject.toml" || rc=1
+# a line a block: FILE:FROM,TO STATEMENTS COUNT. A program no suite ran has no
+# line at all.
+go -C "$repo/scripts" tool covdata textfmt -i="$GOCOVERDIR" -o="$out/go.txt"
+for program in "$repo"/scripts/go/*/main.go; do
+  name="$(basename "$(dirname "$program")")"
+  grep -qF "/go/$name/main.go:" "$out/go.txt" || {
+    echo "scripts/go/$name: no suite ran it"
+    rc=1
+  }
+done
+awk 'NR > 1 { all += $2 }
+  NR > 1 && $3 == 0 { print $1 " never ran"; missed += $2 }
+  END { print "Go: " all - missed " of " all " statements ran"; exit missed > 0 }' "$out/go.txt" || rc=1
 exit "$rc"

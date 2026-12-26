@@ -84,6 +84,11 @@ while IFS= read -r f; do scripts+=("$f"); done < <(
 # shipped bash with no .sh name
 if [ -f files/.claude/plan-scan ]; then scripts+=(files/.claude/plan-scan); fi
 mapfile -t scripts < <(keep "${scripts[@]}")
+go=()
+while IFS= read -r f; do go+=("$f"); done < <(
+  find scripts \( -name '*.go' -o -name go.mod -o -name go.sum \) -type f | LC_ALL=C sort
+)
+mapfile -t go < <(keep ${go[@]+"${go[@]}"})
 mapfile -t workflows < <(keep .github/workflows/*.yml files/.github/workflows/*.yml)
 mapfile -t actions < <(keep files/.github/actions/*/action.yml)
 # what constricter reads, then prettier and typos, then markdownlint
@@ -152,6 +157,10 @@ for f in ${workflows[@]+"${workflows[@]}"}; do
 done
 over ${#scripts[@]} shellcheck shellcheck -x ${scripts[@]+"${scripts[@]}"}
 over ${#scripts[@]} shfmt shfmt -d ${scripts[@]+"${scripts[@]}"}
+# the whole module, whichever of its files changed, formatters included
+# shellcheck disable=SC2329 # run calls it by name
+golangci() { (cd scripts && golangci-lint run --config ../.golangci.yml ./...); }
+over ${#go[@]} golangci golangci
 over ${#python[@]} constricter constricter ${python[@]+"${python[@]}"}
 over ${#workflows[@]} actionlint actionlint ${workflows[@]+"${workflows[@]}"}
 over $((${#raw_lint_workflows[@]} + ${#actions[@]})) lint-workflows .github/scripts/lint_workflows.sh \

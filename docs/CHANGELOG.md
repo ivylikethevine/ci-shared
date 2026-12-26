@@ -4,6 +4,32 @@ What changed in this repository and the files it ships, newest first. A
 [roadmap](ROADMAP.md) item moves here when it is done, with what it left in
 force; nothing checks this file.
 
+## 2026-12-26
+
+### `config.py` is a Go program
+
+- Roadmap item 35's first step: `scripts/go/config` validates `repos/` and
+  prints it as JSON in place of `scripts/config.py`. Both printed the same
+  JSON for this tree, keys sorted, with and without `--self`, and
+  `tests/config_test.sh` holds the program to the messages it held the Python
+  to.
+- What differs: the tree is `$CI_SHARED_DIR` alone, with no ROOT argument; a
+  refused status check is shown as JSON; an integer key no longer takes `true`
+  or `false`; a template value may hold no control character; unknown keys are
+  reported sorted; and a template's values print sorted by key, not in the
+  file's order, which reorders them in `USAGE.md`.
+- `scripts/go.sh NAME` builds `scripts/go/NAME` into `local/bin` and runs it
+  for its own exit status, which `go run` turns into 1. `GOTOOLCHAIN=local`
+  keeps go from fetching another toolchain, so CI builds with the runner
+  image's Go.
+- One module besides the standard library, `github.com/BurntSushi/toml`, held
+  to `go.sum`'s hash. The jobs that build under `block` allow
+  `proxy.golang.org` for it.
+- `scripts/check.sh` runs golangci-lint, pinned by the mise lock in a
+  `repo=ci-shared` block no target receives, with every linter on but those
+  `.golangci.yml` gives a reason for. `tests/coverage.sh` builds the programs
+  with `-cover` and fails on any block no suite ran.
+
 ## 2026-12-25
 
 ### mise in place of `tools.txt` (_batch_)

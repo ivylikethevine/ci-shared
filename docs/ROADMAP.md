@@ -147,19 +147,30 @@ history) and 28 (say-hi's new Dockerfiles). Later: item 8, and the candidates
 - **What:** move the tooling here to Go where it fits, for types the compiler
   checks and static analysis (`go vet`, golangci-lint) over it, in place of
   bash held by shellcheck and bashcov and Python held by constricter. First
-  in scope: `scripts/` (18 bash scripts, 2,193 lines, and 5 Python files,
-  1,014 lines) and their suites (about 4,150 lines under `tests/`).
+  in scope: `scripts/` and its suites under `tests/`.
+- **Done:** `scripts/go/config` in place of `config.py`, and what every later
+  program uses: the module `scripts/go.mod`, `scripts/go.sh`, `.golangci.yml`,
+  `golangci-lint` in the mise list and lock, and the Go step of
+  `tests/coverage.sh` ([CHANGELOG](CHANGELOG.md)).
 - **Where it fits less:** the shared scripts in `files/.github/scripts/` (7,
   1,478 lines) run in every target's CI from a checkout, where a Go program
   needs a toolchain or a built binary on the runner; `files/.claude/plan-scan`
   (453 lines) is kept byte for byte with copies elsewhere; and a script that
   only strings `gh`, `mise` or the linters together gains little.
-- **Verify first:** which scripts hold logic worth typing (`config.py`'s
-  validation, `lib.sh`'s template renderer, `sync_remote.sh`, `rulesets.sh`,
-  `mise_lock.sh`'s marker pass) and which are wrappers; how CI and a checkout
-  get the program (`go run` on the Go a `go.mod` toolchain line pins, or a
-  built binary); and what holds it to the 100% coverage the README asks of
-  every script here (`go test -cover`).
+- **Not run in CI yet:** the three jobs that now build Go under `block`
+  (`checks.yml`'s `Checks` and `Coverage`, and `sync.yml`'s `Sync`) reach
+  `proxy.golang.org`, added to their allow lists; `Canary` builds it too. The
+  `ubuntu-26.04` image's software list has Go 1.25, 1.26 and 1.27; which one
+  is on `PATH` was not read, and `go.mod` asks for 1.25.
+- **Next, in this order:** `lib.sh`'s `ci_rows`, `ci_is_template` and
+  `ci_render` with `mise_lock.sh`'s marker pass, which parse the same markers
+  in awk; then the Python that reads the API (`gh_api.py`,
+  `job_durations.py`, `retried_timeouts.py`) and `near_census.py`; then
+  `rulesets.sh`, `check_protection.sh` and `sync_remote.sh` on the same API
+  client.
+- **Verify first:** which of the scripts left after those are wrappers that
+  stay bash; and whether `codeql.yml` should scan `go` here beside `actions`,
+  which adds a required check to `rulesets/self.toml`.
 
 ### Checks to add
 

@@ -70,7 +70,8 @@ jobs:
     env:
       SYNC_TOKEN_CI_SHARED: ${{ github.token }}
     steps:
-      # block, not audit: the checkout and the GitHub API are all this job
+      # block, not audit: the checkout, the GitHub API and the Go module proxy
+      # (scripts/go.sh's modules, each held to go.sum's hash) are all this job
       # reaches.
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
@@ -79,6 +80,7 @@ jobs:
           allowed-endpoints: >
             api.github.com:443
             github.com:443
+            proxy.golang.org:443
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

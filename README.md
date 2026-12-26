@@ -44,7 +44,8 @@ them, or make the repository a target.
 | `repos/_<group>.toml`         | a group of files; a target takes `_base` with `base = true`, or a list with `base = ["_base", "_images"]`, less its `skip`            |
 | `USAGE.md`                    | each file against the repositories receiving it, written from `repos/`                                                                |
 | `scripts/check.sh`            | the shipped checks, run over this repository and `files/`                                                                             |
-| `scripts/config.py`           | validates `repos/` and prints it as JSON, for the scripts to read                                                                     |
+| `scripts/go.sh`               | builds and runs one of the Go programs in `scripts/go/`, the module `scripts/go.mod`                                                  |
+| `scripts/go/config/`          | validates `repos/` and prints it as JSON, for the scripts to read                                                                     |
 | `scripts/usage.sh`            | writes `USAGE.md`; `--check` fails when it is stale                                                                                   |
 | `scripts/census.sh`           | groups the CI and tooling files local checkouts share by content, to find drift                                                       |
 | `scripts/sync_local.sh`       | copies `files/` into the checkouts beside this one                                                                                    |
@@ -65,6 +66,7 @@ them, or make the repository a target.
 | `tests/`                      | a suite per script, run side by side against fixtures and a fake `gh`                                                                 |
 | `requirements-dev.in`         | the Python dev tools (constricter, pip-audit, reuse, and coverage.py from `requirements-coverage.in`); each `.txt` is its hashed lock |
 | `pyproject.toml`              | those tools' settings                                                                                                                 |
+| `.golangci.yml`               | golangci-lint's settings for the Go in `scripts/`                                                                                     |
 | `.github/workflows/`          | `sync.yml`, `checks.yml`, `bump-tools.yml` and copies of four shared ones                                                             |
 
 A file belongs here once two targets hold it byte-identical, or when it is a
@@ -180,8 +182,9 @@ a symlink, and a template's markers must not reach a copy, so
 `scripts/own_files.sh` writes each as a copy, the other workflows rendered with
 no values, and `scripts/check.sh` fails when one is stale.
 
-Every script and Python file here has a test suite with 100% coverage, and the
-Python passes constricter at `suffocate`. A script that is not worth a suite is
+Every script, Go program and Python file here has a test suite with 100%
+coverage, the Python passes constricter at `suffocate`, and the Go passes every
+golangci-lint linter `.golangci.yml` leaves on. A script that is not worth a suite is
 run from a temporary directory and not kept.
 
 - `scripts/check.sh` runs every linter and audit these repositories share, and
@@ -225,9 +228,11 @@ run from a temporary directory and not kept.
   that pull request's body and fails the run.
 - `tests/run.sh [SUITE...]` runs the suites (`T_ONLY=<regex>` picks tests
   within one); each builds its own fixture tree and points the scripts at it
-  through `CI_SHARED_DIR`. `tests/coverage.sh` runs them under bashcov and
-  coverage.py and fails unless every statement of `scripts/*.sh` ran and every
-  line and branch of the Python did;
+  through `CI_SHARED_DIR`. They need Go at `scripts/go.mod`'s version or
+  newer; CI takes the runner image's. `tests/coverage.sh` runs them under
+  bashcov, coverage.py and `go build -cover`, and fails unless every statement
+  of `scripts/*.sh` and of the Go ran and every line and branch of the Python
+  did;
   `checks.yml`'s coverage job runs it. It needs bashcov (`checks.yml`'s
   `BASHCOV_VERSION`, and ruby), the `shfmt` and `yq` pins and the virtual
   environment above; `tests/coverage.py` explains how bashcov's line counts

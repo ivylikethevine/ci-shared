@@ -1,0 +1,78 @@
+---
+# golangci-lint over scripts/, this repository's Go module, run from its folder
+# by scripts/check.sh: every linter and the strictest formatters, with nothing
+# excluded and every finding shown. A linter turned off, or a finding passed
+# with //nolint, says why on its line.
+version: "2"
+
+linters:
+  default: all
+  # the new majors of three linters `all` holds only in their old ones
+  enable:
+    - wsl_v5
+    - exhaustruct_v5
+    - gomodguard_v2
+  disable:
+    - wsl
+    - exhaustruct
+    - gomodguard
+  settings:
+    # the module's one dependency besides the standard library
+    depguard:
+      rules:
+        main:
+          list-mode: strict
+          allow:
+            - $gostd
+            - github.com/BurntSushi/toml
+            - ci-shared/scripts
+    exhaustive:
+      default-signifies-exhaustive: true
+    gocritic:
+      enable-all: true
+    govet:
+      enable-all: true
+      disable:
+        # its fix reorders a struct's fields by size, out of their reading
+        # order, for bytes these short-lived tools never miss
+        - fieldalignment
+    revive:
+      enable-all-rules: true
+      rules:
+        # golines' width, so the formatter and the linter agree
+        - name: line-length-limit
+          arguments: [100]
+    tagliatelle:
+      case:
+        rules:
+          # the keys of repos/<name>.toml, which the scripts read back as JSON
+          json: snake
+    staticcheck:
+      checks: ["all"]
+    errcheck:
+      check-type-assertions: true
+      check-blank: true
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+    - golines
+  settings:
+    gofumpt:
+      # the module's path, which has no dot, so gofumpt doesn't take its
+      # packages for the standard library's
+      module-path: ci-shared/scripts
+      extra:
+        group-params: true
+        clothe-returns: true
+    goimports:
+      local-prefixes:
+        - ci-shared/scripts
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

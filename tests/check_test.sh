@@ -54,7 +54,7 @@ EOF
 # tool-versions.yml, dependabot.yml, .gitignore and REUSE.toml.
 t_once() {
   local t
-  for t in shellcheck shfmt constricter actionlint zizmor lychee typos gitleaks reuse pip-audit; do tool "$t"; done
+  for t in shellcheck shfmt golangci-lint constricter actionlint zizmor lychee typos gitleaks reuse pip-audit; do tool "$t"; done
   npm_fake
   mise_fake
   mkdir -p "$T/tree/scripts" "$T/tree/tests" "$T/tree/.github/scripts" \
@@ -107,7 +107,7 @@ test_runs_every_check_over_the_tree() {
     "== config" "== mint" "== unnamed" "== lint-workflows-rendered"
   t_no_out "::error"
   t_in -x "$T/tools.log" 'shellcheck -x files/.github/scripts/shared.sh scripts/s.sh tests/t_test.sh' \
-    'constricter scripts tests' \
+    'constricter scripts tests' 'golangci-lint run --config ../.golangci.yml ./...' \
     'lychee --config lychee.toml --offline --include-fragments --no-progress README.md' \
     'typos ' 'gitleaks git --redact --no-banner .' 'reuse --no-multiprocessing lint' \
     'pip-audit --strict --require-hashes --disable-pip -r requirements-dev.txt' 'npm audit --prefix .github --json' \
@@ -364,10 +364,11 @@ test_no_templates_no_rendered_checks() {
 test_fast_reads_every_file_before_a_first_commit() {
   echo '# t' >"$T/tree/README.md"
   echo 'x = 1' >"$T/tree/scripts/p.py"
+  echo 'module x' >"$T/tree/scripts/go.mod"
   t_git "$T/tree" add README.md
   t_run "$SCRIPTS/check.sh" --fast
   t_rc 0
-  t_out "== shellcheck" "== shfmt" "== constricter" "== actionlint" "== lint-workflows" "== zizmor" \
+  t_out "== shellcheck" "== shfmt" "== golangci" "== constricter" "== actionlint" "== lint-workflows" "== zizmor" \
     "== prettier" "== markdownlint" "== lychee" "== typos"
   # nothing that needs the pins, the network or the history, or reads the
   # generated files and the templates
@@ -394,7 +395,7 @@ test_fast_reads_the_changed_files_alone() {
   t_run "$SCRIPTS/check.sh" --fast
   t_rc 0
   # nothing changed, so no tool runs
-  t_no_out "== shellcheck" "== prettier" "== typos"
+  t_no_out "== shellcheck" "== golangci" "== prettier" "== typos"
   t_file "$T/tools.log" ""
   echo 'false' >"$T/tree/scripts/s.sh"
   echo '# new' >"$T/tree/NEW.md"

@@ -174,11 +174,14 @@ files = ["nope"]'; do
   t_not_logged .
 }
 
-# Rows config.py would refuse, and an empty list, through a stand-in for it:
-# the check does not lean on config.py alone for what it lets the sync write.
-test_refuses_rows_config_py_would_have() {
+# Rows scripts/go/config would refuse, and an empty list, through a stand-in
+# for it, which a `go` that builds nothing leaves in place: the check does not
+# lean on config alone for what it lets the sync write.
+test_refuses_rows_config_would_have() {
   fake_github
-  t_fake python3 <<'EOF'
+  echo '#!/usr/bin/env bash' | t_fake go
+  export CI_GO_BIN="$T/bin"
+  t_fake config <<'EOF'
 #!/usr/bin/env bash
 case $* in *--self*) echo null ;; *) cat "$T/config.json" ;; esac
 EOF

@@ -7,12 +7,12 @@ CI_SCRIPTS_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 CI_SHARED_DIR="${CI_SHARED_DIR:-$(dirname "$CI_SCRIPTS_DIR")}"
 
 # ci_load - reads every repos/<name>.toml into CI_CONFIGS as one JSON list
-# (scripts/config.py), or fails when any of them is invalid. Each script runs it
+# (scripts/go/config), or fails when any of them is invalid. Each script runs it
 # once before the helpers below, which read CI_CONFIGS.
 ci_load() {
   # ci_token's fallback, kept before a script sets GH_TOKEN per target
   CI_GH_TOKEN="${GH_TOKEN:-}"
-  CI_CONFIGS="$(python3 -I "$CI_SCRIPTS_DIR/config.py" "$CI_SHARED_DIR")"
+  CI_CONFIGS="$(CI_SHARED_DIR="$CI_SHARED_DIR" "$CI_SCRIPTS_DIR/go.sh" config)"
 }
 
 ci_configs() {
@@ -28,7 +28,7 @@ ci_configs() {
 # CI_SELF_REPO (empty without one). The rulesets and protection checks cover
 # this repository's main through it; the sync never reads it.
 ci_load_self() {
-  CI_SELF="$(python3 -I "$CI_SCRIPTS_DIR/config.py" --self "$CI_SHARED_DIR")"
+  CI_SELF="$(CI_SHARED_DIR="$CI_SHARED_DIR" "$CI_SCRIPTS_DIR/go.sh" config --self)"
   # shellcheck disable=SC2034 # the scripts read it
   CI_SELF_REPO="$(jq -r '.repository // empty' <<<"$CI_SELF")"
 }
@@ -90,7 +90,7 @@ ci_repos() {
 # ci_rows [NAME...] - prints a row per path each target, or each NAME alone,
 # receives: the target's name, the path in files/, then any key=value pairs
 # its template takes, a space in a value spelled `%20` so the row splits on
-# spaces (ci_render decodes it; scripts/config.py keeps `%` out of values). A
+# spaces (ci_render decodes it; scripts/go/config keeps `%` out of values). A
 # template's pairs are `repo=<name>`, set by nothing but the target's name,
 # then the target's `values`, then the path's own. Fails as ci_repos does on a
 # NAME that is no target.
