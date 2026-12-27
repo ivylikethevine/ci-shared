@@ -24,6 +24,7 @@ skip = [
 ]
 files = [
   ".claude/rules/git-fixtures.md",
+  ".golangci.yml",
 ]
 
 # the values a template takes, by path
@@ -35,8 +36,16 @@ stray_files = "true"
 title = "say-hi"
 description = "A greeting, a prompt, and your aliases on every machine you ssh, docker, podman, nomad, or kubectl into - without installing anything there."
 
+# the module in tests/go; the shell that ships has no CodeQL analyser
+[templates.".github/workflows/codeql.yml"]
+language = "go"
+
 [templates.".github/workflows/image-scan.yml"]
 pins_egress = "block"
+
+# the module in tests/go, by go.mod's own name for it
+[templates.".golangci.yml"]
+go_module = "say-hi/tests"
 
 # this repository's values in rulesets/main.json
 [rulesets.main]

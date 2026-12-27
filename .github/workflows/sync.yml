@@ -10,22 +10,21 @@ name: Sync
 # workflow's own token reads this repository and writes only its
 # `sync-health` issue. A target gets nothing unless its main and dev pass
 # scripts/go.sh protection. The run's job summary lists what each target
-# got, file by file. The weekly run writes nothing to a target: it fails once
+# got, file by file. The weekly run is the sync: a week's changes to files/
+# and repos/ reach each target as one pull request, and a dispatch syncs
+# sooner. The weekly run also fails once
 # the App cannot mint a target's token, a target's protection has slipped, a
-# target differs from files/ with no
+# target still differs from files/ with no
 # sync pull request open, a target's rulesets differ from rulesets/, or (with
 # the repository variable SYNC_PR_REPORT set to `true`) a sync pull request
 # has a failed check or has stayed open too long, and keeps the `sync-health`
 # issue open until a weekly run passes them all.
 on:
-  # only a push that changes what a target receives, or the rulesets it should
-  # have; a change to the scripts alone (ci_render's included) reaches the
-  # targets on the next dispatch
+  # a push that changes the rulesets a target should have compares them with
+  # the live ones the same day, and writes nothing; no push starts a sync
   push:
     branches: [main]
     paths:
-      - files/**
-      - repos/**
       - rulesets/**
   schedule:
     - cron: "41 14 * * 1"
@@ -154,45 +153,36 @@ jobs:
             exit 1
           fi
 
-      # every target, on the runs where the sync below does not check each
-      # one itself: the weekly run and a dry run write nothing, and a run
-      # limited to named targets leaves the others unchecked
+      # every target, for the weekly run's health report and on the runs
+      # where the sync below does not check each one itself: a dry run writes
+      # nothing, and a run limited to named targets leaves the others
+      # unchecked
       - id: protection
         name: Check the targets' branch protection
         if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.dry-run || inputs.repos != '') }}
         run: scripts/go.sh protection
-
-      # the weekly run: a target that differs with no sync pull request open
-      # was edited by hand, or its pull request was closed unmerged
-      - id: drift
-        name: Check the targets for drift
-        if: ${{ !cancelled() && github.event_name == 'schedule' }}
-        run: scripts/go.sh sync-remote --drift
 
       # the weekly run: a ruleset edited by hand on a target. A push that
       # changed rulesets/ runs it too, so the edit's diff against the live
       # rulesets shows the same day.
       - id: rulesets
         name: Compare the targets' rulesets with rulesets/
-        if: >-
-          ${{ !cancelled() && (github.event_name == 'schedule' ||
-          (github.event_name == 'push' &&
-          (contains(toJSON(github.event.commits.*.added), '"rulesets/') ||
-          contains(toJSON(github.event.commits.*.modified), '"rulesets/') ||
-          contains(toJSON(github.event.commits.*.removed), '"rulesets/')))) }}
+        if: ${{ !cancelled() && github.event_name != 'workflow_dispatch' }}
         run: scripts/go.sh rulesets diff
 
       # the weekly run: a shared file that breaks a target fails the checks on
       # its sync pull request. Off unless the repository variable
       # SYNC_PR_REPORT is `true`: the tokens need Checks and Commit statuses
-      # read first.
+      # read first. Before the sync, so it reads the pull requests a week of
+      # checks has run on.
       - id: prs
         name: Report on the open sync pull requests
         if: ${{ !cancelled() && github.event_name == 'schedule' && vars.SYNC_PR_REPORT == 'true' }}
         run: scripts/sync_prs.sh
 
+      # the weekly run and a dispatch; a push only compares the rulesets
       - name: Open or update the sync pull requests
-        if: ${{ !cancelled() && github.event_name != 'schedule' }}
+        if: ${{ !cancelled() && github.event_name != 'push' }}
         # via env, never inline ${{ }} in the run block (zizmor:
         # template-injection)
         env:
@@ -210,6 +200,13 @@ jobs:
           # one repository name per word
           read -r -a names <<<"$REPOS"
           scripts/go.sh sync-remote ${args[@]+"${args[@]}"} ${names[@]+"${names[@]}"}
+
+      # the weekly run, after its sync: a target that still differs with no
+      # sync pull request open is one the sync above could not write to
+      - id: drift
+        name: Check the targets for drift
+        if: ${{ !cancelled() && github.event_name == 'schedule' }}
+        run: scripts/go.sh sync-remote --drift
 
   # The weekly checks' tracking issue, in a job of its own so the token that
   # writes issues never shares a job with the sync secrets. The body names the

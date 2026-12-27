@@ -33,7 +33,7 @@ gitleaks = "latest"
 # shared:unless repo=instadroid,homebrew-tap,python-constricter
 typos = "latest"
 # shared:endif
-# shared:if repo=ci-shared
+# shared:if repo=ci-shared,say-hi
 golangci-lint = "latest"
 # shared:endif
 # shared:if repo=say-hi,python-constricter

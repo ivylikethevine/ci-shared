@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Writes this repository's own copies of the shared files it uses as a target
 # would: the workflows it runs, rendered with no values, as for a repository no
-# target names, and tool-versions.yml, dependabot.yml, .gitignore, .gitleaks.toml
-# and REUSE.toml, rendered for `repo=ci-shared`. They are copies, not symlinks into files/ like the lint
-# configs and actions: a template's markers must not reach them, Actions does
-# not run a symlinked workflow, and git does not follow a symlinked .gitignore.
+# target names, but codeql.yml, which takes `language=go` for the module in
+# scripts/; tool-versions.yml, dependabot.yml, .gitignore, .gitleaks.toml and
+# REUSE.toml, rendered for `repo=ci-shared`; and .golangci.yml, for
+# `repo=ci-shared` with the module's path. They are copies, not symlinks into
+# files/ like the lint configs and actions: a template's markers must not
+# reach them, Actions does not run a symlinked workflow, and git does not
+# follow a symlinked .gitignore.
 #
 #   scripts/own_files.sh [--check]
 #
@@ -16,7 +19,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 # each path, then the key=value pairs it is rendered with
 OWN=(
-  .github/workflows/codeql.yml
+  ".github/workflows/codeql.yml language=go"
   .github/workflows/link-check.yml
   .github/workflows/scorecard.yml
   ".github/workflows/tool-versions.yml repo=ci-shared"
@@ -24,6 +27,7 @@ OWN=(
   ".gitignore repo=ci-shared"
   ".gitleaks.toml repo=ci-shared"
   "REUSE.toml repo=ci-shared"
+  ".golangci.yml repo=ci-shared go_module=ci-shared/scripts"
 )
 
 stale=0

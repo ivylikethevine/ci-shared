@@ -5,7 +5,8 @@ name: CodeQL
 # The actions half overlaps zizmor on purpose: zizmor is the fast gate in
 # ci.yml, CodeQL the slower dataflow pass whose findings land in the Security
 # tab with a trace, and Scorecard's SAST check counts only this one.
-# build-mode none throughout: nothing needs compiling. The security-extended
+# build-mode none wherever CodeQL takes it, since nothing needs compiling; Go
+# it reads only from a build, which it runs itself. The security-extended
 # query suite throughout: the slower pass may as well run the wider one.
 #
 # Runs on every push to main (not after green CI: Scorecard counts analysed
@@ -57,12 +58,22 @@ jobs:
         with:
           persist-credentials: false
 
+      # shared:if language=go
+      # the Go extractor takes autobuild or manual, never none
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: __language__
+          build-mode: autobuild
+          queries: security-extended
+      # shared:else
       - name: Initialize CodeQL
         uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: __language__
           build-mode: none
           queries: security-extended
+      # shared:endif
 
       - name: Analyze
         uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6

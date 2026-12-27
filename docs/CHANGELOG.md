@@ -6,6 +6,77 @@ force; nothing checks this file.
 
 ## 2026-12-26
 
+### The pull request template asks why agent settings changed
+
+- The shared `pull_request_template.md` gains a line under its AI
+  disclosure for a pull request that changes `.claude/settings.json`,
+  with the reason to fill in. A contributor may edit that file on their own
+  machine for an agent of their own; a pull request that carries the edit
+  with no explanation is closed ([ROADMAP](ROADMAP.md), Decisions).
+
+### CodeQL scans the Go here
+
+- Roadmap item 35's step a: this repository's `codeql.yml` is the shared one
+  rendered with `language=go`, so a `CodeQL (go)` job runs beside
+  `CodeQL (actions)`, and `rulesets/self.toml` lists it among the required
+  checks.
+- The shared `codeql.yml` sets `build-mode: autobuild` for `go` and `none`
+  for every other language: CodeQL 2.27.6, which the pinned action bundles,
+  lists `autobuild` and `manual` alone for Go (its
+  `go/codeql-extractor.yml`). The job runs under `audit`, as every language
+  job does.
+- say-hi's `codeql.yml` takes `language=go` too, for the module in its
+  `tests/go`.
+
+### The Go lint setup is shared
+
+- Roadmap item 35's step b: `files/.golangci.yml` is this repository's
+  golangci-lint config as a template, with the module's path as `go_module`
+  and, in blocks, each repository's dependencies and this one's own
+  settings. say-hi receives it for the module in its `tests/go`, and
+  `.golangci.yml` here is its rendering, which `scripts/own_files.sh` writes.
+- `golangci-lint` is in say-hi's block of the mise list and its lock, and
+  `.editorconfig`'s Go section reaches every target, as its Python and Rust
+  sections do.
+- What differs here: two comments in `.golangci.yml`. golangci-lint over
+  `scripts/` reports no issue with it.
+
+### homebrew-tap's tapes take Homebrew's layout from shfmt's own keys
+
+- Roadmap item 12: the homebrew-tap block of `files/.editorconfig` sets
+  `block_next_line` and `switch_case_indent` for `docs/tapes/*.sh` in place
+  of `ignore = true`, so shfmt 3.15.0 and later writes the layout
+  `brew style` wants, on a format-on-save of one file too. An older shfmt
+  still rewrites it.
+- Tried with shfmt 3.15.0 on a copy of homebrew-tap's
+  `docs/tapes/fixtures.sh` under the rendered section: `shfmt -d` prints
+  nothing, where plain `shfmt -i 2 -d` would change 21 lines. `brew style`
+  was not run on it.
+
+### Dependabot ignores for say-hi's two new floor images
+
+- Roadmap item 28: the say-hi block of `files/.github/dependabot.yml` holds
+  `rockylinux/rockylinux` (semver-major) and `opensuse/leap` (semver-major
+  and minor) under the docker entry's `ignore:`, the `ubuntu` row's comment
+  names 22.04, and the header comment names `packaging/mkrepo.sh` as the one
+  place an image runs outside a Dockerfile.
+- say-hi's floor list in `check_tool_versions.local.sh` names
+  `rockylinux/rockylinux:8` and `opensuse/leap:16.0`. Until the rows sync,
+  its report says no ignore holds either floor.
+
+### The sync runs weekly
+
+- `sync.yml`'s weekly run opens or updates the sync pull requests, and no
+  push to `main` starts a sync: a week's changes to `files/` and `repos/`
+  reach each target as one pull request, where each push opened or updated
+  one, about ten per target a month. A dispatch still syncs sooner.
+- A push that changes `rulesets/` still compares them with the live rulesets
+  the same day, and writes nothing.
+- The weekly drift check follows the sync, so it fails for a target the sync
+  could not write to. A target edited by hand, or whose pull request was
+  closed unmerged, gets a pull request from the weekly sync, where the drift
+  check named it before.
+
 ### `sync_remote.sh` is a Go program
 
 - Roadmap item 35's seventh step: `scripts/go.sh sync-remote [--dry-run |

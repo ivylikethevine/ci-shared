@@ -10,46 +10,37 @@ finished item moves to [CHANGELOG.md](CHANGELOG.md).
 
 ## Where it stands
 
-- **Verified**, on the tree with the mise lock in place of `tools.txt`:
-  `tests/run.sh` (21 suites pass, the bash 3.2 case skipped without podman or
-  docker), and `scripts/check.sh`, every check, `pins` included, with the
-  lock's tools installed by `mise install` and first on `PATH`; that install
-  left `files/.config/mise/mise.lock` unchanged. `tests/coverage.sh` at 100%
-  of every script and of the Python (634 statements, 234 branches), one run
-  before the last fix to `check.sh`'s `pins`. In CI, `Checks`, `Coverage` and
-  `Canary` pass on that tree with sigstore's host in `bump-tools.yml`'s allow
-  list and trivy's fallback hosts in `image-scan.yml`'s, and `setup-tools`
+- **Verified:** in CI, `Checks`, `Coverage` and `Canary` pass on the tree
+  with the Go programs, each building them under `block`; a `Sync` run passed
+  `scripts/go.sh sync-remote` with a write, one target's sync pull request
+  updated and the other four in line with `files/`; and `setup-tools`
   installs through mise here and in say-hi.
 - **Not run or not done:** a `Bump tools` run that moves the lock (item 13);
   a say-hi image scan that takes trivy's `ghcr.io` fallback under `block`;
-  the targets' own checks; `scripts/go.sh rulesets diff` since the scheduled
-  `Sync` run's ruleset comparison last passed. One `Sync` run failed at say-hi
-  with `invalid character 'u' looking for beginning of value`, after its
-  drift line and before any pull request, and passed on the rerun. Its log
-  holds no more: the line is `gh`'s JSON decoder refusing a response that
-  starts with `u`, on one of the Git data API calls the sync reads with
-  `--jq` (a blob, the tree), and neither the call nor the response's status
-  and body were logged. The same calls passed for the next target seconds
-  later in that run, so the cause past "GitHub answered one call with
-  something that was not JSON" cannot be read.
-- **Open questions:** none.
+  the targets' own checks; and a weekly `Sync` run as `sync.yml` now has it:
+  its `scripts/go.sh protection`, `scripts/go.sh rulesets diff` and
+  `scripts/go.sh sync-remote --drift` steps and its health job have not run
+  in CI since they became Go programs (item 35); nor has the `CodeQL (go)`
+  job, or `Canary` with the shared `.golangci.yml`.
+- **Open questions:** item 35's, which of the scripts left stay bash.
 
 ## Order of work
 
 Ranked by value for size. Items are numbered through the file; a letter marks
 one step of an item. S, M and L are sizes.
 
-- Item 12, Homebrew's layout from shfmt's own keys (S).
-- Item 27, a type check for say-hi's prettier plugin (S).
+- Item 27, a type check for say-hi's prettier plugin (S): `tsc` passes, and
+  left is say-hi's lint group run with it.
 - Item 13, which waits on a `Bump tools` run that moves the mise lock (S).
+- Item 35, Go for the tooling here (L): the ports and steps a and b are
+  written, and left are their first runs in CI, its open question and a
+  weekly `Sync` run.
 - Item 22, the shared `AGENTS.md` (M).
 - Item 15, the shared `.claude/settings.json` (M).
 - Item 2, `block` for the remaining Linux `audit` jobs (M).
-- Item 35, Go in place of bash and Python for the tooling here (L).
 
-On hold: items 4 and 6 (an actionlint release), 7 (jactionlint's release
-history) and 28 (say-hi's new Dockerfiles). Later: item 8, and the candidates
-29 to 34.
+On hold: items 4 and 6 (an actionlint release) and 7 (jactionlint's release
+history). Later: item 8, and the candidates 29 to 34 and 36 to 38.
 
 ## Now
 
@@ -71,8 +62,7 @@ history) and 28 (say-hi's new Dockerfiles). Later: item 8, and the candidates
   and `release-note.yml` (in say-hi, sharerr-rs, instadroid and
   python-constricter) and `pages.yml`'s build (sharerr-rs and instadroid)
   green. `bump-tools.yml`'s `Apply the bumps` was since refused one host
-  (item 13). One `pages.yml` deploy failed with GitHub Pages held at
-  `syncing_files`, its status calls to `api.github.com` answered throughout.
+  (item 13).
 - **How:** `scripts/egress_baseline.sh <owner/repo> <workflow> 10 ubuntu` per
   workflow, as for the macOS and Windows round, one session per repository,
   say-hi first. It reads StepSecurity's public run API, so it answers for
@@ -84,37 +74,6 @@ history) and 28 (say-hi's new Dockerfiles). Later: item 8, and the candidates
   (hangs under `block`), `release.yml`'s `brew` (runs only on a tag), and
   here `checks.yml`'s `Canary` (a target's suites reach hosts it does not
   list).
-
-### Known issues
-
-#### 12. shfmt and `brew style` disagree on homebrew-tap's shell layout (S)
-
-- **What:** homebrew-tap's `brew style` runs Homebrew's shfmt wrapper over
-  every `*.sh` in the tap, which wants `then` and `do` on their own line and
-  `case` items indented. Plain shfmt with the shared `.editorconfig` (an
-  editor's format-on-save, a format-on-write hook) rewrites both back, so
-  `docs/tapes/fixtures.sh` fails `brew style` after any such save. shfmt
-  3.15.0, which the lock pins, adds `block_next_line` (`{`, `then` and `do`
-  on their own lines), which with `switch_case_indent` gives Homebrew's
-  layout outright.
-- **Done:** a `shared:if repo=homebrew-tap` block in `files/.editorconfig`,
-  merged in homebrew-tap, sets `ignore = true` for `[docs/tapes/*.sh]`, so
-  `shfmt -l` over its tree skips `fixtures.sh` and `brew style` alone owns that
-  layout.
-- **Tried (shfmt 3.15.0, `shfmt -d` over two copies of `fixtures.sh`):** the
-  copy under `ignore = true` still gets the full diff, as on 3.14.1, so
-  `ignore` still holds only when shfmt walks a directory. The copy under
-  `block_next_line = true` and `switch_case_indent = true` gets none.
-- **Tried (shfmt 3.15.0, `shfmt -d` over a probe with a function, `if` and
-  `elif`, `while`, `until`, `for` and `case`):** under the two keys `then`
-  and `do` go on their own line after each of them, `case` items are
-  indented, and a function's `{` goes on its own line too. That is the layout
-  of Homebrew's own `Library/Homebrew/cmd/update-reset.sh`. `brew style`
-  itself was not run on the probe.
-- **Left:** in `files/.editorconfig`'s homebrew-tap block, replace
-  `ignore = true` with those two keys and its comment with why, so any
-  shfmt 3.15.0 or later formats `docs/tapes/*.sh` as `brew style` does. An
-  older shfmt on save still rewrites it.
 
 ### Replacements
 
@@ -169,21 +128,41 @@ history) and 28 (say-hi's new Dockerfiles). Later: item 8, and the candidates
   needs a toolchain or a built binary on the runner; `files/.claude/plan-scan`
   (453 lines) is kept byte for byte with copies elsewhere; and a script that
   only strings `gh`, `mise` or the linters together gains little.
-- **Not run in CI yet:** the three jobs that now build Go under `block`
-  (`checks.yml`'s `Checks` and `Coverage`, and `sync.yml`'s `Sync`) reach
-  `proxy.golang.org`, added to their allow lists; `Canary` builds it too. The
+- **Run in CI:** the three jobs that build Go under `block` (`checks.yml`'s
+  `Checks` and `Coverage`, and `sync.yml`'s `Sync`) pass with
+  `proxy.golang.org` in their allow lists, and so does `Canary`. A `Sync`
+  run's `scripts/go.sh sync-remote` checked every target's protection,
+  updated one target's sync pull request with a signed commit and found the
+  other four in line with `files/`.
+- **Not run in CI yet:** as `sync.yml`'s own steps, which the weekly run
+  takes, `scripts/go.sh protection`, `scripts/go.sh rulesets diff` and
+  `scripts/go.sh sync-remote --drift`; and `sync-remote --dry-run`. The
   `ubuntu-26.04` image's software list has Go 1.25, 1.26 and 1.27; which one
-  is on `PATH` was not read, and `go.mod` asks for 1.25. `sync.yml` runs
-  `scripts/go.sh rulesets diff`, `scripts/go.sh protection` and
-  `scripts/go.sh sync-remote`, which no `Sync` run has yet: the first is a
-  `workflow_dispatch` with `dry-run`, which writes nothing, before a run
-  that writes.
-- **Next:** which of the scripts left are wrappers that stay bash
+  is on `PATH` was not read, and `go.mod` asks for 1.25.
+- **Open:** which of the scripts left are wrappers that stay bash
   (`apply_bumps.sh`, `bump_pins.sh`, `bump_pr.sh`, `canary.sh`, `census.sh`,
   `check.sh`, `egress_*.sh`, `mise_lock.sh`, `own_files.sh`, `stale_pins.sh`,
-  `sync_local.sh`, `sync_prs.sh`, `usage.sh`); and whether `codeql.yml`
-  should scan `go` here beside `actions`, which adds a required check to
-  `rulesets/self.toml`.
+  `sync_local.sh`, `sync_prs.sh`, `usage.sh`).
+- **35a. CodeQL over the Go here (S):** written
+  ([CHANGELOG](CHANGELOG.md)), for say-hi's `tests/go` too. Left: the
+  `CodeQL (go)` job's first run in each,
+  which shows whether CodeQL's autobuild finds the module in `scripts/` and
+  not at the root, and with which Go; then the live ruleset imported with
+  the check required, which `scripts/go.sh rulesets diff` reports as a
+  difference until it is.
+- **35b. The Go lint setup, shared (M):** written
+  ([CHANGELOG](CHANGELOG.md)), and so are say-hi's check that runs
+  golangci-lint over its module, in its lint group's drift suite, and its
+  `docs/FILES.md` row. The config as say-hi receives it reports 693
+  findings on that module (golangci-lint 2.16.0, 11 files held until now to
+  `gofmt`, `go vet` and their own tests): revive 236 (`add-constant` 119,
+  `line-length-limit` 70, `cognitive-complexity` 32), `wsl_v5` 211,
+  `nlreturn` 101, `exhaustruct_v5` 42, `varnamelen` 31, and 72 across
+  seventeen more linters. Left: those findings fixed in say-hi, or its
+  check held back until they are, since the check fails its lint group as
+  it stands; `Canary` with `.golangci.yml` written into say-hi; and the
+  check's first run, which needs the config and the mise entry synced into
+  say-hi first.
 
 ### Checks to add
 
@@ -194,21 +173,28 @@ history) and 28 (say-hi's new Dockerfiles). Later: item 8, and the candidates
   own, the prettier plugin its gate loads to write each doc's `## Contents`
   list; say-hi's tree names no `typescript`, `checkJs` or `@ts-check`, so a
   wrong node shape there shows only when prettier runs.
-- **How:** here, `typescript` pinned in a say-hi block of
-  `files/.github/package.json` and of its lock, so say-hi alone installs it
-  with `npm ci --prefix .github`. In say-hi, the JSDoc, `// @ts-check` or a
-  `jsconfig.json`, and the `tsc` line beside prettier's in its check.
+- **How:** `typescript` and node's types pinned in a package file of say-hi's
+  own, `.github/typecheck/package.json` with its lock and a `tsconfig.json`
+  naming the plugin, installed by a second `npm ci`; the JSDoc in the plugin;
+  and `tsc -p .github/typecheck` as a check of its lint group's tools suite.
+  Here, the npm entry of `files/.github/dependabot.yml` names
+  `/.github/typecheck` beside `/.github` in say-hi's block.
+- **Done:** the Dependabot row here; in say-hi, the package file and its
+  lock (typescript 7.1.2, `@types/node` 24.19.5), and one run of
+  `tsc -p .github/typecheck` over the typed plugin with no finding, then
+  `prettier --check` with the plugin over its Markdown, unchanged.
+- **Left:** in say-hi, its lint group run with the new check, and a control:
+  `tsc` was not shown to fail on a wrong type there.
 - **Read (prettier 3.10.1's declarations):** `index.d.ts` exports
   `Plugin<T>`, `Parser<T>` and `Printer<T>`, with `Plugin.parsers` a map of
   `Parser<T>`, and `prettier/plugins/markdown` ships a `markdown.d.ts`
   declaring `parsers` and `printers`. The plugin exports `parsers.markdown`
   alone, the built-in parser with its own `preprocess`, so the JSDoc can name
   prettier's types with nothing added.
-- **Verify first:** how a JSON file takes a block: a marker is a `#` comment
-  line, which JSON has none of, and this repository's own
-  `.github/package.json` is a link to the unrendered file, which `npm ci`
-  here must still read. The lock needs the same block around `typescript`'s
-  entries.
+- **Why not a block in the shared package file:** a marker is a `#` comment
+  line, which JSON has none of; this repository's own `.github/package.json`
+  is a link to the unrendered file, which `npm ci` here reads; and npm
+  rewrites the lock at each bump, markers and all.
 
 ### Safeguards to share
 
@@ -220,8 +206,9 @@ files names a person, a machine, a path outside the repository or another
 repository. Items 14 and 16 to 21 are in the [CHANGELOG](CHANGELOG.md).
 
 Both are decided: a contributor's agent in these repositories is bound by the
-committed rules, and a contributor may override them in a personal setup, not
-by committing over them.
+committed rules. A contributor may edit the committed settings file on their
+own machine to suit an agent of their own; a pull request that carries the
+edited file with no explanation is closed.
 
 #### 15. A shared `.claude/settings.json` (_batch_, M)
 
@@ -235,10 +222,31 @@ by committing over them.
 - **How:** a template, with each target's own allows in its
   `shared:if repo=<name>` block. The "leave: project settings" row in the
   table under Later changes with it.
-- **Verify first:** which of these a contributor's personal settings can
-  lift. A personal file can set its own `attribution` and `plansDirectory`;
-  whether it can allow a command the committed file denies was not read, and
-  the decision counts on an override being possible.
+- **Read (Claude Code's docs, "Configure permissions" and "Settings files
+  and precedence"):** a personal file cannot lift a committed deny. Rules
+  from every settings file combine and are evaluated deny, then ask, then
+  allow: "If a tool is denied at any level, no other level can allow it",
+  and "if user settings allow a permission and project settings deny it,
+  the deny rule blocks it". An `ask` rule holds against a personal allow
+  too. A committed deny or ask applies at once, where a committed allow
+  waits for each contributor to trust the folder. A single-value key goes
+  the other way: `.claude/settings.local.json` sits above the committed
+  file, so a contributor's own `attribution` or `plansDirectory` wins
+  there, though one in `~/.claude/settings.json` does not. Hooks:
+  `disableAllHooks` may be set in any file; whether a personal one turns
+  off a committed hook, and whether hooks from several files all run, was
+  not on the pages read. A `PreToolUse` hook's `allow` does not get past a
+  deny rule either.
+- **Decided on that read:** the deny list stays a deny list. A contributor
+  working with an agent of their own edits the committed settings file on
+  their machine as they like; a pull request that carries an edited
+  settings file with no explanation is closed. The shared pull request
+  template asks for that explanation, in a line under its AI disclosure.
+- **Another shape for How:** a baseline file and a merge in `sync-remote`, in
+  place of `shared:if repo=<name>` blocks: the target keeps its own entries
+  and gains the baseline's, a deny of its own that a baseline pattern ending
+  in `*` covers is dropped, and a check names any key the settings schema
+  does not hold. A target's allows then stay in the target.
 
 #### 22. `AGENTS.md`, a conduct file for coding agents (_batch_, M)
 
@@ -290,10 +298,13 @@ by committing over them.
   unblock item 4. Not taken: the first release was 2026-10-05, it reached v2.3.0
   within three weeks with a major bump four days in, kept shipping minors
   (v2.6.0 on 2026-11-12, v2.7.0 on 2026-11-28, v2.7.2 on 2026-12-13), took
-  another major bump (v3.0.0 on 2026-12-17, v3.1.0 the day after), and has
-  one maintainer. mise 2026.12.9's registry marks `actionlint` deprecated in
-  its favour. Revisit once it has a settled release history, or drop it if
-  actionlint accepts `$/` first.
+  another major bump (v3.0.0 on 2026-12-17, whose release title gives it
+  a new name and says it is rewritten in Rust; v3.1.0 the day after, v3.2.0 on
+  2026-12-26), and has one maintainer. mise 2026.12.9's registry marks
+  `actionlint` deprecated in its favour. Revisit once it has a settled
+  release history, or drop it if actionlint accepts `$/` first. The trial
+  and the swap's list below are from v2.3.0, before the rewrite and the new
+  name, and none of it was tried on v3.
 - **Tried (v2.3.0, on a copy of the tree with every local `uses:` rewritten
   to `$/`):** `--profile=correctness` is clean where actionlint 1.7.12 fails
   every `$/` line; it reads a `$/` action's `action.yml`, so an unknown or
@@ -321,22 +332,6 @@ by committing over them.
 - **Not evaluated:** it claims a rule for every zizmor 1.30.1 audit (zizmor is
   pinned at 1.33.1 since), which could later replace zizmor as well.
 
-### Template rows, on hold
-
-#### 28. Dependabot ignores for say-hi's two new floor images (S)
-
-In `files/.github/dependabot.yml`'s say-hi block, under the docker entry's
-`ignore:` after the `ubuntu` row: `rockylinux/rockylinux` (semver-major; 8 is
-the oldest RHEL in support, `sshd-rocky8.Dockerfile`) and `opensuse/leap`
-(semver-major and minor; 16.0 is the oldest Leap in support,
-`sshd-leap160.Dockerfile`). The `ubuntu` row's comment gains 22.04, the
-oldest LTS in support (`sshd-ubuntu2204.Dockerfile`), and the header comment
-drops "`ci.yml`'s packaging smoke", leaving `packaging/mkrepo.sh` as the one
-place an image runs outside a Dockerfile. Waits on those Dockerfiles reaching
-say-hi; until the rows sync, say-hi keeps both images out of
-`check_tool_versions.local.sh`'s floor list, where each would report "no
-dependabot ignore holds it".
-
 ## Later
 
 ### Integrations and replacements, later
@@ -354,7 +349,7 @@ target gains contributors.
 
 Raised by a pass over say-hi's own workflows that dropped its tag-time checks,
 narrowed its weekly run and cached a fixture image. None is weighed yet;
-item 28, on hold, came from the same pass.
+item 28, in the [CHANGELOG](CHANGELOG.md), came from the same pass.
 
 #### 29. `lint_workflows.sh`: no suite at tag time (M)
 
@@ -406,6 +401,43 @@ say-hi's harness prints each image build's seconds, so a layer cache can be
 weighed from one run's log. The same one-line measurement in the other
 targets' docker builds would say whether any merits a cache.
 
+### Candidates from a read of the settings, ignore and editor files
+
+#### 36. `rulesets apply`, and the workflow token's default (M)
+
+- **What:** `scripts/go.sh rulesets` renders and diffs. The rulesets are
+  imported in the browser, and SHA pinning and immutable releases are set by a
+  `gh api -X PUT` typed from the [README](../README.md) ("The rulesets"). The
+  default permission of a workflow's token (`default_workflow_permissions`,
+  `can_approve_pull_request_reviews`) is neither set nor compared:
+  `lint_workflows.sh` rule 3 holds each workflow's own `permissions`, not the
+  repository's default.
+- **How:** a `tokenDefault()` beside `pinning()` and `immutable()` in
+  `scripts/go/rulesets/target.go`, compared by `diff`; and
+  `rulesets apply NAME`, which prints each call and sends them only with
+  `--apply`, the pinning call sending the repository's current
+  `allowed_actions` back with it. Run from a machine under an admin token,
+  never from `sync.yml`, whose App holds no Administration permission.
+- **Verify first:** that a ruleset's `PUT` replaces it whole, and what the
+  App's tokens read of the two keys.
+
+#### 37. A shared hook under `/.claude/hooks` would be ignored (S)
+
+The shared `.gitignore` ignores the paths a sandboxed session mounts
+placeholders over. For `/.vscode` it adds `!/.vscode/`, so the placeholder, a
+file, stays ignored and a real folder is never hidden. `/.claude/hooks` and
+the other entries that are folders where they are real have no such line, so
+the first file of a shared hook (item 15) would need `git add -f`, with no
+warning. One `!/<path>/` line for each. Verify first: that git reads the pair
+as written over a sandbox mount.
+
+#### 38. `.editorconfig`: tabs for a Makefile (S)
+
+The shared `.editorconfig` sets tabs for Go alone, so a `Makefile` or a `*.mk`
+in a target would get space-indented recipes from an editor that reads it. No
+target holds one, by a walk three levels down, so it costs nothing until one
+does: a `[{Makefile,*.mk}]` section with `indent_style = tab`.
+
 ### More files into `files/`
 
 From `scripts/go.sh near-census --normalize` over the sibling checkouts. The
@@ -439,10 +471,19 @@ with a per-repository tail is a template, not a per-repository file.
   for now; other ways to generate it are open.
 - Items 15 and 22: committed agent settings and conduct bind every
   contributor's agent in these repositories, not only the owner's. A
-  contributor may override them in a personal setup, and may not commit over
-  them.
-- Item 27: `typescript` goes in a say-hi block of the shared package file for
-  now, not in what every target installs.
+  contributor is free to edit the committed settings file on their own
+  machine for an agent of their own, since no personal settings file lifts a
+  committed deny; a pull request with an edited settings file and no
+  explanation is grounds to close it at once.
+- Item 27: `typescript` is pinned in a package file of say-hi's own, not in
+  the shared package file, which cannot take a block, and not in what every
+  target installs.
+- Item 35: CodeQL scans `go` in this repository beside `actions`.
+- Item 35: this repository's Go lint setup is shared through `files/` with
+  any target that holds Go.
+- Item 35: say-hi's CodeQL scans `go` too, for the module in its `tests/go`;
+  no check of that name joins its required ones, which hold code scanning
+  results as a whole.
 - Item 35: `scripts/go.sh protection` does not check each repository's name
   and branch again after `internal/repos` has read and checked them.
 - Item 8: a shared push ruleset is not worth it while one maintainer works the
