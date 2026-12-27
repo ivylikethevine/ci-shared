@@ -206,8 +206,9 @@ files names a person, a machine, a path outside the repository or another
 repository. Items 14 and 16 to 21 are in the [CHANGELOG](CHANGELOG.md).
 
 Both are decided: a contributor's agent in these repositories is bound by the
-committed rules, and a contributor may override them in a personal setup, not
-by committing over them.
+committed rules. A contributor may edit the committed settings file on their
+own machine to suit an agent of their own; a pull request that carries the
+edited file with no explanation is closed.
 
 #### 15. A shared `.claude/settings.json` (_batch_, M)
 
@@ -221,12 +222,26 @@ by committing over them.
 - **How:** a template, with each target's own allows in its
   `shared:if repo=<name>` block. The "leave: project settings" row in the
   table under Later changes with it.
-- **Verify first:** which of these a contributor's personal settings can
-  lift. A personal file can set its own `attribution` and `plansDirectory`;
-  whether it can allow a command the committed file denies was not read, and
-  the decision counts on an override being possible. If a committed deny
-  holds whatever a personal file allows, the decision below needs another
-  look.
+- **Read (Claude Code's docs, "Configure permissions" and "Settings files
+  and precedence"):** a personal file cannot lift a committed deny. Rules
+  from every settings file combine and are evaluated deny, then ask, then
+  allow: "If a tool is denied at any level, no other level can allow it",
+  and "if user settings allow a permission and project settings deny it,
+  the deny rule blocks it". An `ask` rule holds against a personal allow
+  too. A committed deny or ask applies at once, where a committed allow
+  waits for each contributor to trust the folder. A single-value key goes
+  the other way: `.claude/settings.local.json` sits above the committed
+  file, so a contributor's own `attribution` or `plansDirectory` wins
+  there, though one in `~/.claude/settings.json` does not. Hooks:
+  `disableAllHooks` may be set in any file; whether a personal one turns
+  off a committed hook, and whether hooks from several files all run, was
+  not on the pages read. A `PreToolUse` hook's `allow` does not get past a
+  deny rule either.
+- **Decided on that read:** the deny list stays a deny list. A contributor
+  working with an agent of their own edits the committed settings file on
+  their machine as they like; a pull request that carries an edited
+  settings file with no explanation is closed. The shared pull request
+  template asks for that explanation, in a line under its AI disclosure.
 - **Another shape for How:** a baseline file and a merge in `sync-remote`, in
   place of `shared:if repo=<name>` blocks: the target keeps its own entries
   and gains the baseline's, a deny of its own that a baseline pattern ending
@@ -456,8 +471,10 @@ with a per-repository tail is a template, not a per-repository file.
   for now; other ways to generate it are open.
 - Items 15 and 22: committed agent settings and conduct bind every
   contributor's agent in these repositories, not only the owner's. A
-  contributor may override them in a personal setup, and may not commit over
-  them.
+  contributor is free to edit the committed settings file on their own
+  machine for an agent of their own, since no personal settings file lifts a
+  committed deny; a pull request with an edited settings file and no
+  explanation is grounds to close it at once.
 - Item 27: `typescript` is pinned in a package file of say-hi's own, not in
   the shared package file, which cannot take a block, and not in what every
   target installs.

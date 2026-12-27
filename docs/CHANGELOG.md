@@ -6,6 +6,14 @@ force; nothing checks this file.
 
 ## 2026-12-26
 
+### The pull request template asks why agent settings changed
+
+- The shared `pull_request_template.md` gains a line under its AI
+  disclosure for a pull request that changes `.claude/settings.json`,
+  with the reason to fill in. A contributor may edit that file on their own
+  machine for an agent of their own; a pull request that carries the edit
+  with no explanation is closed ([ROADMAP](ROADMAP.md), Decisions).
+
 ### CodeQL scans the Go here
 
 - Roadmap item 35's step a: this repository's `codeql.yml` is the shared one
