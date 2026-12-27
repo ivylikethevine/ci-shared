@@ -6,6 +6,19 @@ force; nothing checks this file.
 
 ## 2026-12-26
 
+### The sync runs weekly
+
+- `sync.yml`'s weekly run opens or updates the sync pull requests, and no
+  push to `main` starts a sync: a week's changes to `files/` and `repos/`
+  reach each target as one pull request, where each push opened or updated
+  one, about ten per target a month. A dispatch still syncs sooner.
+- A push that changes `rulesets/` still compares them with the live rulesets
+  the same day, and writes nothing.
+- The weekly drift check follows the sync, so it fails for a target the sync
+  could not write to. A target edited by hand, or whose pull request was
+  closed unmerged, gets a pull request from the weekly sync, where the drift
+  check named it before.
+
 ### `sync_remote.sh` is a Go program
 
 - Roadmap item 35's seventh step: `scripts/go.sh sync-remote [--dry-run |

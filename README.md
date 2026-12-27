@@ -100,20 +100,23 @@ exceptions: a target's own tools and entries live here too, in its
 3. `scripts/sync_local.sh --check` lists the checkouts that differ. The
    checkouts themselves are left alone: the sync pull requests of step 4 carry
    the change.
-4. Once this repository is on GitHub, a push to `main` that changes `files/`
-   or `repos/` opens one draft pull request per target on branch `ci-sync`,
-   and re-pushes update it. The target's CI skips drafts, so it runs once the
-   pull request is marked ready. A change to the scripts alone, `ci_render` included,
-   syncs on the next manual run of `sync.yml`. The run's job summary lists
-   each target's pull request and the files it changes.
+4. The weekly `sync.yml` run opens one draft pull request per target on
+   branch `ci-sync`, holding what `main` gained that week, or updates the one
+   still open; a manual run does the same sooner, for every target or the
+   ones it names. No push starts a sync, so a week's changes cost each target
+   one pull request. The target's CI skips drafts, so it runs once the pull
+   request is marked ready. The run's job summary lists each target's pull
+   request and the files it changes.
 
 `scripts/census.sh --drift` lists every CI or tooling path whose copies
 disagree across the local checkouts, shared here or not; `--gaps` lists, per shared
 file, the targets holding a copy their `repos/<name>.toml` does not list (which
 the sync never refreshes) and the targets holding none. On GitHub, the weekly
-`sync.yml` run's `scripts/go.sh sync-remote --drift` fails for each target whose
-shared files differ from `files/` with no sync pull request open: one edited
-by hand, or whose pull request was closed unmerged. The same run's
+`sync.yml` run's `scripts/go.sh sync-remote --drift` follows its sync and fails
+for each target whose shared files still differ from `files/` with no sync
+pull request open: one the sync could not write to. A target edited by hand,
+or whose pull request was closed unmerged, gets a pull request from that sync.
+The same run's
 `scripts/go.sh rulesets diff` fails for each target whose rulesets differ from
 `rulesets/`, and `scripts/sync_prs.sh` for each sync pull request with a failed
 check, no checks, or open over two weeks, so a shared file that breaks a target
@@ -329,8 +332,8 @@ approval would lift it to 8/10.
 the weekly `sync.yml` run fails on any.
 
 This repository's own `main` is held to the same `main` ruleset, with the
-values in `rulesets/self.toml` (`render ci-shared main`), since a push to it
-opens a pull request in every target; its `dev` and tags are not. The weekly
+values in `rulesets/self.toml` (`render ci-shared main`), since what it holds
+reaches every target as a pull request; its `dev` and tags are not. The weekly
 run reads it, and `scripts/go.sh protection` checks its `main`, with the
 job's own read-only token, passed as `SYNC_TOKEN_CI_SHARED`.
 

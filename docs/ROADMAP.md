@@ -49,7 +49,7 @@ one step of an item. S, M and L are sizes.
 
 On hold: items 4 and 6 (an actionlint release), 7 (jactionlint's release
 history) and 28 (say-hi's new Dockerfiles). Later: item 8, and the candidates
-29 to 34.
+29 to 34 and 36 to 38.
 
 ## Now
 
@@ -238,7 +238,14 @@ by committing over them.
 - **Verify first:** which of these a contributor's personal settings can
   lift. A personal file can set its own `attribution` and `plansDirectory`;
   whether it can allow a command the committed file denies was not read, and
-  the decision counts on an override being possible.
+  the decision counts on an override being possible. If a committed deny
+  holds whatever a personal file allows, the decision below needs another
+  look.
+- **Another shape for How:** a baseline file and a merge in `sync-remote`, in
+  place of `shared:if repo=<name>` blocks: the target keeps its own entries
+  and gains the baseline's, a deny of its own that a baseline pattern ending
+  in `*` covers is dropped, and a check names any key the settings schema
+  does not hold. A target's allows then stay in the target.
 
 #### 22. `AGENTS.md`, a conduct file for coding agents (_batch_, M)
 
@@ -405,6 +412,43 @@ read, and none there covers workflows yet. A rule scoped to
 say-hi's harness prints each image build's seconds, so a layer cache can be
 weighed from one run's log. The same one-line measurement in the other
 targets' docker builds would say whether any merits a cache.
+
+### Candidates from a read of the settings, ignore and editor files
+
+#### 36. `rulesets apply`, and the workflow token's default (M)
+
+- **What:** `scripts/go.sh rulesets` renders and diffs. The rulesets are
+  imported in the browser, and SHA pinning and immutable releases are set by a
+  `gh api -X PUT` typed from the [README](../README.md) ("The rulesets"). The
+  default permission of a workflow's token (`default_workflow_permissions`,
+  `can_approve_pull_request_reviews`) is neither set nor compared:
+  `lint_workflows.sh` rule 3 holds each workflow's own `permissions`, not the
+  repository's default.
+- **How:** a `tokenDefault()` beside `pinning()` and `immutable()` in
+  `scripts/go/rulesets/target.go`, compared by `diff`; and
+  `rulesets apply NAME`, which prints each call and sends them only with
+  `--apply`, the pinning call sending the repository's current
+  `allowed_actions` back with it. Run from a machine under an admin token,
+  never from `sync.yml`, whose App holds no Administration permission.
+- **Verify first:** that a ruleset's `PUT` replaces it whole, and what the
+  App's tokens read of the two keys.
+
+#### 37. A shared hook under `/.claude/hooks` would be ignored (S)
+
+The shared `.gitignore` ignores the paths a sandboxed session mounts
+placeholders over. For `/.vscode` it adds `!/.vscode/`, so the placeholder, a
+file, stays ignored and a real folder is never hidden. `/.claude/hooks` and
+the other entries that are folders where they are real have no such line, so
+the first file of a shared hook (item 15) would need `git add -f`, with no
+warning. One `!/<path>/` line for each. Verify first: that git reads the pair
+as written over a sandbox mount.
+
+#### 38. `.editorconfig`: tabs for a Makefile (S)
+
+The shared `.editorconfig` sets tabs for Go alone, so a `Makefile` or a `*.mk`
+in a target would get space-indented recipes from an editor that reads it. No
+target holds one, by a walk three levels down, so it costs nothing until one
+does: a `[{Makefile,*.mk}]` section with `indent_style = tab`.
 
 ### More files into `files/`
 
