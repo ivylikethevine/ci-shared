@@ -1,8 +1,8 @@
 ---
-# golangci-lint over scripts/, this repository's Go module, run from its folder
-# by scripts/check.sh: every linter and the strictest formatters, with nothing
-# excluded and every finding shown. A linter turned off, or a finding passed
-# with //nolint, says why on its line.
+# golangci-lint over this repository's Go module, run from the module's folder
+# with `--config` naming this file: every linter and the strictest formatters,
+# with nothing excluded and every finding shown. A linter turned off, or a
+# finding passed with //nolint, says why on its line.
 version: "2"
 
 linters:
@@ -17,7 +17,8 @@ linters:
     - exhaustruct
     - gomodguard
   settings:
-    # the module's one dependency besides the standard library
+    # what the module may import: the standard library, its dependencies and
+    # its own packages
     depguard:
       rules:
         main:

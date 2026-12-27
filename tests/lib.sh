@@ -246,6 +246,7 @@ t_own_sources() {
   echo 'local/' | t_shared .gitignore
   echo '[extend]' | t_shared .gitleaks.toml
   echo 'version = 1' | t_shared REUSE.toml
+  echo 'version: "2"' | t_shared .golangci.yml
 }
 
 # t_main - runs every test_* function this suite defines, or those T_ONLY (an

@@ -75,7 +75,7 @@ them, or make the repository a target.
 | `tests/`                       | a suite per script, run side by side against fixtures and a fake `gh`                                                                 |
 | `requirements-dev.in`          | the Python dev tools (constricter, pip-audit, reuse, and coverage.py from `requirements-coverage.in`); each `.txt` is its hashed lock |
 | `pyproject.toml`               | those tools' settings                                                                                                                 |
-| `.golangci.yml`                | golangci-lint's settings for the Go in `scripts/`                                                                                     |
+| `.golangci.yml`                | golangci-lint's settings for the Go in `scripts/`, this repository's copy of the shared file                                          |
 | `.github/workflows/`           | `sync.yml`, `checks.yml`, `bump-tools.yml` and copies of four shared ones                                                             |
 
 A file belongs here once two targets hold it byte-identical, or when it is a
@@ -185,14 +185,14 @@ One file is this repository's own:
 Markdown tools' and Python tools' manifests and the action pins under `files/`.
 
 It runs four of the workflows it ships, as its targets do: `codeql.yml` (the
-`actions` language alone), `scorecard.yml`, `link-check.yml` and
-`tool-versions.yml`, the last three following `checks.yml`, which is named
-`CI` for them. Its `tool-versions.yml`,
-`dependabot.yml`, `.gitignore`, `.gitleaks.toml` and `REUSE.toml` are the
-templates rendered for `repo=ci-shared`. A workflow or a `.gitignore` cannot be
-a symlink, and a template's markers must not reach a copy, so
-`scripts/own_files.sh` writes each as a copy, the other workflows rendered with
-no values, and `scripts/check.sh` fails when one is stale.
+`actions` language, and `go` for the module in `scripts/`), `scorecard.yml`,
+`link-check.yml` and `tool-versions.yml`, the last three following
+`checks.yml`, which is named `CI` for them. Its `tool-versions.yml`,
+`dependabot.yml`, `.gitignore`, `.gitleaks.toml`, `REUSE.toml` and
+`.golangci.yml` are the templates rendered for `repo=ci-shared`. A workflow or
+a `.gitignore` cannot be a symlink, and a template's markers must not reach a
+copy, so `scripts/own_files.sh` writes each as a copy, the other workflows
+rendered with no values, and `scripts/check.sh` fails when one is stale.
 
 Every script, Go program and Python file here has a test suite with 100%
 coverage, the Python passes constricter at `suffocate`, and the Go passes every

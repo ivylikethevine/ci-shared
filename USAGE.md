@@ -47,6 +47,7 @@ Which repositories receive each shared file, written by
 | `.github/zizmor.yml`                               | x            | x          | x                  | x      | x          | 5     |
 | `.gitignore`                                       | x            | x          | x                  | x      | x          | 5     |
 | `.gitleaks.toml`                                   |              | x          | x                  | x      | x          | 4     |
+| `.golangci.yml`                                    |              |            |                    | x      |            | 1     |
 | `.markdownlint.yaml`                               |              | x          | x                  | x      | x          | 4     |
 | `.moxide.toml`                                     |              | x          | x                  | x      | x          | 4     |
 | `.prettierrc.yaml`                                 |              | x          | x                  | x      | x          | 4     |
@@ -62,7 +63,7 @@ Which repositories receive each shared file, written by
 | `docs/CODE_OF_CONDUCT.md`                          | x            | x          | x                  | x      | x          | 5     |
 | `lychee.toml`                                      |              | x          | x                  | x      | x          | 4     |
 | `scripts/scratch/README.md`                        |              | x          |                    |        | x          | 2     |
-| **Files per repository**                           | 23           | 56         | 44                 | 51     | 56         | 57    |
+| **Files per repository**                           | 23           | 56         | 44                 | 52     | 56         | 58    |
 
 ## Template values
 
@@ -76,6 +77,7 @@ Which repositories receive each shared file, written by
 - `.gitignore` in python-constricter: `stray_files=true`
 - `.github/workflows/image-scan.yml` in say-hi: `pins_egress=block`
 - `.gitignore` in say-hi: `images=true stray_files=true`
+- `.golangci.yml` in say-hi: `go_module=say-hi/tests`
 - `_config.yml` in say-hi: `description=A greeting, a prompt, and your aliases on every machine you ssh, docker, podman, nomad, or kubectl into - without installing anything there. title=say-hi`
 - every template in sharerr-rs: `language=rust`
 - `.github/workflows/advisories.yml` in sharerr-rs: `tool=cargo-deny`

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # scripts/own_files.sh: writes this repository's copies of the shared files it
-# uses, the workflows rendered with no values and tool-versions.yml,
-# dependabot.yml, .gitignore, .gitleaks.toml and REUSE.toml for
-# `repo=ci-shared`, and --check
-# fails when one is stale.
+# uses, the workflows rendered with no values but codeql.yml, which takes
+# `language=go`, tool-versions.yml, dependabot.yml, .gitignore, .gitleaks.toml
+# and REUSE.toml for `repo=ci-shared`, and .golangci.yml for `repo=ci-shared`
+# with the module's path, and --check fails when one is stale.
 # shellcheck disable=SC2329 # t_main calls the test_* functions by name
 # shellcheck source=./lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -21,13 +21,15 @@ fixture() {
   printf 'local/\n# shared:if repo=ci-shared\n/.vscode\n# shared:endif\n' | t_shared .gitignore
   printf '[extend]\n# shared:if repo=a\n[[allowlists]]\n# shared:endif\n' | t_shared .gitleaks.toml
   printf 'version = 1\n# shared:unless repo=ci-shared\ncoc = true\n# shared:endif\n' | t_shared REUSE.toml
+  printf 'allow:\n# shared:if repo=a\n- a/dep\n# shared:endif\n# shared:if repo=ci-shared\n- own/dep\n# shared:endif\n- __go_module__\n' |
+    t_shared .golangci.yml
 }
 
 test_writes_each_copy_rendered_and_check_agrees() {
   fixture
   t_run "$SCRIPTS/own_files.sh"
   t_rc 0
-  t_file "$T/tree/.github/workflows/codeql.yml" $'name: CodeQL\nactions: true'
+  t_file "$T/tree/.github/workflows/codeql.yml" $'name: CodeQL\nlang: go\nactions: true'
   t_file "$T/tree/.github/workflows/link-check.yml" 'name: Link check'
   t_file "$T/tree/.github/workflows/scorecard.yml" 'name: Scorecard'
   t_file "$T/tree/.github/workflows/tool-versions.yml" $'name: Tool versions\nhint: own'
@@ -35,6 +37,7 @@ test_writes_each_copy_rendered_and_check_agrees() {
   t_file "$T/tree/.gitignore" $'local/\n/.vscode'
   t_file "$T/tree/.gitleaks.toml" '[extend]'
   t_file "$T/tree/REUSE.toml" 'version = 1'
+  t_file "$T/tree/.golangci.yml" $'allow:\n- own/dep\n- ci-shared/scripts'
   t_run "$SCRIPTS/own_files.sh" --check
   t_rc 0
 }

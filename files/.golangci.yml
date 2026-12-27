@@ -1,0 +1,92 @@
+---
+# golangci-lint over this repository's Go module, run from the module's folder
+# with `--config` naming this file: every linter and the strictest formatters,
+# with nothing excluded and every finding shown. A linter turned off, or a
+# finding passed with //nolint, says why on its line.
+version: "2"
+
+linters:
+  default: all
+  # the new majors of three linters `all` holds only in their old ones
+  enable:
+    - wsl_v5
+    - exhaustruct_v5
+    - gomodguard_v2
+  disable:
+    - wsl
+    - exhaustruct
+    - gomodguard
+  settings:
+    # what the module may import: the standard library, its dependencies and
+    # its own packages
+    depguard:
+      rules:
+        main:
+          list-mode: strict
+          allow:
+            - $gostd
+            # shared:if repo=ci-shared
+            - github.com/BurntSushi/toml
+            # shared:endif
+            # shared:if repo=say-hi
+            - mvdan.cc/sh/v3
+            # shared:endif
+            - __go_module__
+    exhaustive:
+      default-signifies-exhaustive: true
+    gocritic:
+      enable-all: true
+    govet:
+      enable-all: true
+      disable:
+        # its fix reorders a struct's fields by size, out of their reading
+        # order, for bytes these short-lived tools never miss
+        - fieldalignment
+    revive:
+      enable-all-rules: true
+      rules:
+        # golines' width, so the formatter and the linter agree
+        - name: line-length-limit
+          arguments: [100]
+    # shared:if repo=ci-shared
+    tagliatelle:
+      case:
+        rules:
+          # the keys of repos/<name>.toml, which the scripts read back as JSON
+          json: snake
+    # shared:endif
+    staticcheck:
+      checks: ["all"]
+    # shared:if repo=ci-shared
+    wrapcheck:
+      # the module's own packages, whose errors already say what failed
+      ignore-package-globs:
+        - __go_module__/go/internal/*
+    # shared:endif
+    errcheck:
+      check-type-assertions: true
+      check-blank: true
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+    - golines
+  settings:
+    gofumpt:
+      # the module's path, which has no dot, so gofumpt doesn't take its
+      # packages for the standard library's
+      module-path: __go_module__
+      extra:
+        group-params: true
+        clothe-returns: true
+    goimports:
+      local-prefixes:
+        - __go_module__
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

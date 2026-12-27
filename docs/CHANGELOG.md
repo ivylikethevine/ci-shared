@@ -6,6 +6,31 @@ force; nothing checks this file.
 
 ## 2026-12-26
 
+### CodeQL scans the Go here
+
+- Roadmap item 35's step a: this repository's `codeql.yml` is the shared one
+  rendered with `language=go`, so a `CodeQL (go)` job runs beside
+  `CodeQL (actions)`, and `rulesets/self.toml` lists it among the required
+  checks.
+- The shared `codeql.yml` sets `build-mode: autobuild` for `go` and `none`
+  for every other language: CodeQL 2.27.6, which the pinned action bundles,
+  lists `autobuild` and `manual` alone for Go (its
+  `go/codeql-extractor.yml`). The job runs under `audit`, as every language
+  job does.
+
+### The Go lint setup is shared
+
+- Roadmap item 35's step b: `files/.golangci.yml` is this repository's
+  golangci-lint config as a template, with the module's path as `go_module`
+  and, in blocks, each repository's dependencies and this one's own
+  settings. say-hi receives it for the module in its `tests/go`, and
+  `.golangci.yml` here is its rendering, which `scripts/own_files.sh` writes.
+- `golangci-lint` is in say-hi's block of the mise list and its lock, and
+  `.editorconfig`'s Go section reaches every target, as its Python and Rust
+  sections do.
+- What differs here: two comments in `.golangci.yml`. golangci-lint over
+  `scripts/` reports no issue with it.
+
 ### homebrew-tap's tapes take Homebrew's layout from shfmt's own keys
 
 - Roadmap item 12: the homebrew-tap block of `files/.editorconfig` sets

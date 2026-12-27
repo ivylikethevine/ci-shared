@@ -20,7 +20,8 @@ finished item moves to [CHANGELOG.md](CHANGELOG.md).
   the targets' own checks; and a weekly `Sync` run as `sync.yml` now has it:
   its `scripts/go.sh protection`, `scripts/go.sh rulesets diff` and
   `scripts/go.sh sync-remote --drift` steps and its health job have not run
-  in CI since they became Go programs (item 35).
+  in CI since they became Go programs (item 35); nor has the `CodeQL (go)`
+  job, or `Canary` with the shared `.golangci.yml`.
 - **Open questions:** item 35's, which of the scripts left stay bash.
 
 ## Order of work
@@ -31,10 +32,9 @@ one step of an item. S, M and L are sizes.
 - Item 27, a type check for say-hi's prettier plugin (S): `tsc` passes, and
   left is say-hi's lint group run with it.
 - Item 13, which waits on a `Bump tools` run that moves the mise lock (S).
-- Item 35a, CodeQL over the Go here (S).
-- Item 35b, the Go lint setup shared through `files/` (M).
-- Item 35, Go for the tooling here (L): the ports are done, and left are
-  steps a and b, its open question and a weekly `Sync` run.
+- Item 35, Go for the tooling here (L): the ports and steps a and b are
+  written, and left are their first runs in CI, its open question and a
+  weekly `Sync` run.
 - Item 22, the shared `AGENTS.md` (M).
 - Item 15, the shared `.claude/settings.json` (M).
 - Item 2, `block` for the remaining Linux `audit` jobs (M).
@@ -134,28 +134,34 @@ history). Later: item 8, and the candidates 29 to 34 and 36 to 38.
   run's `scripts/go.sh sync-remote` checked every target's protection,
   updated one target's sync pull request with a signed commit and found the
   other four in line with `files/`.
-- **Not run in CI yet:** `scripts/go.sh protection`, `scripts/go.sh rulesets
-diff` and `scripts/go.sh sync-remote --drift` as `sync.yml`'s own steps,
-  which the weekly run takes, and `sync-remote --dry-run`. The `ubuntu-26.04`
-  image's software list has Go 1.25, 1.26 and 1.27; which one is on `PATH`
-  was not read, and `go.mod` asks for 1.25.
+- **Not run in CI yet:** as `sync.yml`'s own steps, which the weekly run
+  takes, `scripts/go.sh protection`, `scripts/go.sh rulesets diff` and
+  `scripts/go.sh sync-remote --drift`; and `sync-remote --dry-run`. The
+  `ubuntu-26.04` image's software list has Go 1.25, 1.26 and 1.27; which one
+  is on `PATH` was not read, and `go.mod` asks for 1.25.
 - **Open:** which of the scripts left are wrappers that stay bash
   (`apply_bumps.sh`, `bump_pins.sh`, `bump_pr.sh`, `canary.sh`, `census.sh`,
   `check.sh`, `egress_*.sh`, `mise_lock.sh`, `own_files.sh`, `stale_pins.sh`,
   `sync_local.sh`, `sync_prs.sh`, `usage.sh`).
-- **35a. CodeQL over the Go here (S):** a `go` job in this repository's
-  `codeql.yml` beside `actions`, and `CodeQL (go)` among
-  `rulesets/self.toml`'s required checks. The workflow runs on `main` before
-  the ruleset requires its check. Verify first: what the `go` job reaches
-  under `block`, its module being in `scripts/` and not at the root.
-- **35b. The Go lint setup, shared (M):** `.golangci.yml`, `golangci-lint`
-  in the mise list and the Go section of `.editorconfig` go to any target
-  that holds Go, as files any repository may carry; today the mise entry and
-  the `.editorconfig` section are in `shared:if repo=ci-shared` blocks and
-  `.golangci.yml` is this repository's own. say-hi is the one target with a
-  Go module (`tests/go`), held there to `gofmt`, `go vet` and its own tests.
-  Verify first: what this repository's `.golangci.yml` reports on say-hi's
-  module, and whether the config names anything of this repository's.
+- **35a. CodeQL over the Go here (S):** written
+  ([CHANGELOG](CHANGELOG.md)). Left: the `CodeQL (go)` job's first run,
+  which shows whether CodeQL's autobuild finds the module in `scripts/` and
+  not at the root, and with which Go; then the live ruleset imported with
+  the check required, which `scripts/go.sh rulesets diff` reports as a
+  difference until it is.
+- **35b. The Go lint setup, shared (M):** written
+  ([CHANGELOG](CHANGELOG.md)), and so are say-hi's check that runs
+  golangci-lint over its module, in its lint group's drift suite, and its
+  `docs/FILES.md` row. The config as say-hi receives it reports 693
+  findings on that module (golangci-lint 2.16.0, 11 files held until now to
+  `gofmt`, `go vet` and their own tests): revive 236 (`add-constant` 119,
+  `line-length-limit` 70, `cognitive-complexity` 32), `wsl_v5` 211,
+  `nlreturn` 101, `exhaustruct_v5` 42, `varnamelen` 31, and 72 across
+  seventeen more linters. Left: those findings fixed in say-hi, or its
+  check held back until they are, since the check fails its lint group as
+  it stands; `Canary` with `.golangci.yml` written into say-hi; and the
+  check's first run, which needs the config and the mise entry synced into
+  say-hi first.
 
 ### Checks to add
 
@@ -457,6 +463,7 @@ with a per-repository tail is a template, not a per-repository file.
 - Item 35: CodeQL scans `go` in this repository beside `actions`.
 - Item 35: this repository's Go lint setup is shared through `files/` with
   any target that holds Go.
+- Item 35: say-hi's CodeQL does not scan `go` for now.
 - Item 35: `scripts/go.sh protection` does not check each repository's name
   and branch again after `internal/repos` has read and checked them.
 - Item 8: a shared push ruleset is not worth it while one maintainer works the

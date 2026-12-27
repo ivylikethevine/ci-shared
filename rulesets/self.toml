@@ -9,6 +9,7 @@ required_status_checks = [
   { context = "Checks" },
   { context = "Coverage" },
   { context = "CodeQL (actions)" },
+  { context = "CodeQL (go)" },
 ]
 # Scorecard is left out: its pull_request run grades the checkout locally, and
 # the score the badge shows comes from the runs on main

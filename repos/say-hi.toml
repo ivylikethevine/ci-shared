@@ -24,6 +24,7 @@ skip = [
 ]
 files = [
   ".claude/rules/git-fixtures.md",
+  ".golangci.yml",
 ]
 
 # the values a template takes, by path
@@ -37,6 +38,10 @@ description = "A greeting, a prompt, and your aliases on every machine you ssh, 
 
 [templates.".github/workflows/image-scan.yml"]
 pins_egress = "block"
+
+# the module in tests/go, by go.mod's own name for it
+[templates.".golangci.yml"]
+go_module = "say-hi/tests"
 
 # this repository's values in rulesets/main.json
 [rulesets.main]
