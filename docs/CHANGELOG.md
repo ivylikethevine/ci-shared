@@ -17,6 +17,8 @@ force; nothing checks this file.
   lists `autobuild` and `manual` alone for Go (its
   `go/codeql-extractor.yml`). The job runs under `audit`, as every language
   job does.
+- say-hi's `codeql.yml` takes `language=go` too, for the module in its
+  `tests/go`.
 
 ### The Go lint setup is shared
 

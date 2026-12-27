@@ -75,6 +75,7 @@ Which repositories receive each shared file, written by
 - `_config.yml` in instadroid: `description=A real, logged-in Instagram Android app running in redroid, publishing the chronological Following feed as Atom for FreshRSS. title=instadroid`
 - every template in python-constricter: `language=python`
 - `.gitignore` in python-constricter: `stray_files=true`
+- `.github/workflows/codeql.yml` in say-hi: `language=go`
 - `.github/workflows/image-scan.yml` in say-hi: `pins_egress=block`
 - `.gitignore` in say-hi: `images=true stray_files=true`
 - `.golangci.yml` in say-hi: `go_module=say-hi/tests`

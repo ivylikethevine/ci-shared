@@ -144,7 +144,8 @@ history). Later: item 8, and the candidates 29 to 34 and 36 to 38.
   `check.sh`, `egress_*.sh`, `mise_lock.sh`, `own_files.sh`, `stale_pins.sh`,
   `sync_local.sh`, `sync_prs.sh`, `usage.sh`).
 - **35a. CodeQL over the Go here (S):** written
-  ([CHANGELOG](CHANGELOG.md)). Left: the `CodeQL (go)` job's first run,
+  ([CHANGELOG](CHANGELOG.md)), for say-hi's `tests/go` too. Left: the
+  `CodeQL (go)` job's first run in each,
   which shows whether CodeQL's autobuild finds the module in `scripts/` and
   not at the root, and with which Go; then the live ruleset imported with
   the check required, which `scripts/go.sh rulesets diff` reports as a
@@ -463,7 +464,9 @@ with a per-repository tail is a template, not a per-repository file.
 - Item 35: CodeQL scans `go` in this repository beside `actions`.
 - Item 35: this repository's Go lint setup is shared through `files/` with
   any target that holds Go.
-- Item 35: say-hi's CodeQL does not scan `go` for now.
+- Item 35: say-hi's CodeQL scans `go` too, for the module in its `tests/go`;
+  no check of that name joins its required ones, which hold code scanning
+  results as a whole.
 - Item 35: `scripts/go.sh protection` does not check each repository's name
   and branch again after `internal/repos` has read and checked them.
 - Item 8: a shared push ruleset is not worth it while one maintainer works the
