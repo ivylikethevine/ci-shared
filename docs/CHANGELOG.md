@@ -6,6 +6,29 @@ force; nothing checks this file.
 
 ## 2026-12-26
 
+### homebrew-tap's tapes take Homebrew's layout from shfmt's own keys
+
+- Roadmap item 12: the homebrew-tap block of `files/.editorconfig` sets
+  `block_next_line` and `switch_case_indent` for `docs/tapes/*.sh` in place
+  of `ignore = true`, so shfmt 3.15.0 and later writes the layout
+  `brew style` wants, on a format-on-save of one file too. An older shfmt
+  still rewrites it.
+- Tried with shfmt 3.15.0 on a copy of homebrew-tap's
+  `docs/tapes/fixtures.sh` under the rendered section: `shfmt -d` prints
+  nothing, where plain `shfmt -i 2 -d` would change 21 lines. `brew style`
+  was not run on it.
+
+### Dependabot ignores for say-hi's two new floor images
+
+- Roadmap item 28: the say-hi block of `files/.github/dependabot.yml` holds
+  `rockylinux/rockylinux` (semver-major) and `opensuse/leap` (semver-major
+  and minor) under the docker entry's `ignore:`, the `ubuntu` row's comment
+  names 22.04, and the header comment names `packaging/mkrepo.sh` as the one
+  place an image runs outside a Dockerfile.
+- say-hi's floor list in `check_tool_versions.local.sh` names
+  `rockylinux/rockylinux:8` and `opensuse/leap:16.0`. Until the rows sync,
+  its report says no ignore holds either floor.
+
 ### The sync runs weekly
 
 - `sync.yml`'s weekly run opens or updates the sync pull requests, and no

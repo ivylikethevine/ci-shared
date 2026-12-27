@@ -29,9 +29,11 @@ indent_style = tab
 switch_case_indent = true
 # shared:if repo=homebrew-tap
 
-# brew style owns these scripts' layout (`then` and `do` on their own line),
-# which plain shfmt would undo; shfmt honors `ignore` only when it walks a
-# directory, so a format-on-save of one file must skip what `shfmt -f .` skips
+# brew style owns these scripts' layout: `then`, `do` and a function's `{` on
+# their own line, and `case` items indented. shfmt 3.15.0 and later writes it
+# from these two keys, on a format-on-save of one file too; an older shfmt
+# does not know `block_next_line` and rewrites the layout
 [docs/tapes/*.sh]
-ignore = true
+block_next_line = true
+switch_case_indent = true
 # shared:endif
