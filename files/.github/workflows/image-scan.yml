@@ -67,9 +67,24 @@ jobs:
     env:
       IMAGE: ${{ matrix.image }}
     steps:
+      # block: the checkout, the GitHub API code scanning takes the SARIF
+      # through, the cache service, and the release hosts that serve trivy on
+      # a setup-tools cache miss; ghcr.io and the host its layers come from,
+      # for the image and for trivy's database when mirror.gcr.io fails; and
+      # trivy's version check.
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
-          egress-policy: audit
+          egress-policy: block
+          allowed-endpoints: >
+            github.com:443
+            api.github.com:443
+            results-receiver.actions.githubusercontent.com:443
+            release-assets.githubusercontent.com:443
+            objects.githubusercontent.com:443
+            ghcr.io:443
+            pkg-containers.githubusercontent.com:443
+            mirror.gcr.io:443
+            check.trivy.dev:443
 
       # only the accepted-risk list, the scan script, the local actions and the
       # mise list and lock setup-tools installs from
@@ -160,19 +175,21 @@ jobs:
       contents: read
       issues: write # open, refresh or close the tracking issue
     steps:
+      # Off this job's audit logs: the pinned images' registries (Docker Hub
+      # serves its layers from CloudFront or S3), and trivy's database and
+      # version check. The release hosts serve the trivy binary on a
+      # setup-tools cache miss, which a warm-cache audit log never shows.
+      # ghcr.io and the host its layers come from are where trivy fetches its
+      # database when mirror.gcr.io fails, which no log of a run with a healthy
+      # mirror shows either. A rotating
+      # run-actions-N-azure-*.actions.githubusercontent.com host also appeared
+      # in say-hi; no fixed row covers it, and this job is advisory.
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
-          egress-policy: __pins_egress__
+          egress-policy: block
           # shared:if repo=say-hi
           disable-sudo: true
-          # Off this job's own audit log: the pinned images' registries, and
-          # trivy's database and version check. The release hosts serve the
-          # trivy binary on a setup-tools cache miss, which a warm-cache audit
-          # log never shows. ghcr.io and the host its layers come from are
-          # where trivy fetches its database when mirror.gcr.io fails, which
-          # no log of a run with a healthy mirror shows either. A rotating
-          # run-actions-N-azure-*.actions.githubusercontent.com host also
-          # appeared; no fixed row covers it, and this job is advisory.
+          # shared:endif
           allowed-endpoints: >
             github.com:443
             api.github.com:443
@@ -182,11 +199,14 @@ jobs:
             index.docker.io:443
             auth.docker.io:443
             production.cloudfront.docker.com:443
+            docker-images-prod.s3.dualstack.us-east-1.amazonaws.com:443
             mirror.gcr.io:443
             ghcr.io:443
             pkg-containers.githubusercontent.com:443
             check.trivy.dev:443
-          # shared:endif
+            # shared:if repo=sharerr-rs
+            lscr.io:443
+            # shared:endif
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

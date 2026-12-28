@@ -23,7 +23,8 @@ finished item moves to [CHANGELOG.md](CHANGELOG.md).
   the other targets' own checks; and the steps only a weekly `Sync` run
   takes: `scripts/go.sh rulesets diff`, `scripts/go.sh sync-remote --drift`
   and the health job have not run in CI since they became Go programs
-  (item 35).
+  (item 35); and the jobs item 2 moved to `block`, in `files/` and in the
+  targets' own workflows.
 - **Open questions:** item 35's, which of the scripts left stay bash.
 
 ## Order of work
@@ -48,14 +49,14 @@ history). Later: item 8, and the candidates 29 to 33 and 36.
 
 #### 2. `block` for the remaining Linux `audit` jobs (_batch_, M)
 
-- **What:** the macOS and Windows jobs are on `block`
-  ([CHANGELOG](CHANGELOG.md)). Most `audit` jobs left are Linux jobs that
-  never had an allow list: in the targets' own workflows, sharerr-rs 16
-  (`ci.yml` 9, `integration.yml` 3, `docker.yml` 2, `prepare.yml`,
-  `coverage.yml`), instadroid 13 (`ci.yml` 7, `publish.yml` 3, `coverage.yml`
-  2, `new-builds.yml`), homebrew-tap 3 (`ci.yml` 2, `drift.yml`) and say-hi's
-  `ci.yml` 1; in `files/`, `advisories.yml` and `image-scan.yml`'s published-image
-  job. Counted at the macOS and Windows round, not since.
+- **What:** every Linux job is on `block` but those that stay `audit` by
+  decision (below) ([CHANGELOG](CHANGELOG.md)): the three in `files/`
+  (`advisories.yml`, and `image-scan.yml`'s published-image and `pins` jobs),
+  and 32 in the targets' own workflows (sharerr-rs 15, instadroid 13,
+  homebrew-tap 3, say-hi 1), each list from `scripts/egress_baseline.sh`
+  over the workflow's last 10 successful runs.
+- **Left:** each job's first runs under `block`: the targets' own once their
+  commits land, the shared three once a sync carries them.
 - **No longer blocked:** the DNS experiment's workaround is gone
   ([CHANGELOG](CHANGELOG.md)), and the five jobs it had moved to `audit` are
   back on `block`, each restored allow list run under it: `checks.yml`'s two
@@ -70,7 +71,9 @@ history). Later: item 8, and the candidates 29 to 33 and 36.
 - **Stay `audit` by decision:** `link-check.yml` (any host a doc links), the
   shared `codeql.yml`'s language jobs (extraction may resolve dependencies from
   the package index), instadroid's `cflite.yml` (OSS-Fuzz's images), sharerr-rs's
-  `docker-image.yml` (a self-hosted runner label has no agent), say-hi's WSL job
+  `docker-image.yml` (a self-hosted runner label has no agent), sharerr-rs's
+  `integration.yml` tiers (the torrent clients reach DHT peers at any
+  address and port), say-hi's WSL job
   (hangs under `block`), `release.yml`'s `brew` (runs only on a tag), and
   here `checks.yml`'s `Canary` (a target's suites reach hosts it does not
   list).

@@ -24,7 +24,6 @@ language = "rust"
 
 # the values a template takes, by path
 [templates.".github/workflows/image-scan.yml"]
-pins_egress = "audit"
 image_name = "sharerr"
 trivyignore = "docker/.trivyignore"
 

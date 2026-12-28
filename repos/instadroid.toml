@@ -28,7 +28,6 @@ images = "true"
 stray_files = "true"
 
 [templates.".github/workflows/image-scan.yml"]
-pins_egress = "audit"
 image_name = "instadroid"
 trivyignore = ".trivyignore"
 

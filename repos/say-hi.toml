@@ -40,9 +40,6 @@ description = "A greeting, a prompt, and your aliases on every machine you ssh, 
 [templates.".github/workflows/codeql.yml"]
 language = "go"
 
-[templates.".github/workflows/image-scan.yml"]
-pins_egress = "block"
-
 # the module in tests/go, by go.mod's own name for it
 [templates.".golangci.yml"]
 go_module = "say-hi/tests"

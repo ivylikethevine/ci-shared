@@ -6,6 +6,28 @@ force; nothing checks this file.
 
 ## 2026-12-27
 
+### The shared Linux jobs run under `block`
+
+- Roadmap item 2's shared part: `advisories.yml`'s job and `image-scan.yml`'s
+  published-image and `pins` jobs set `egress-policy: block` with an allow
+  list, from `scripts/egress_baseline.sh` over each workflow's last 10
+  successful runs in sharerr-rs and instadroid. Each list holds every host a
+  step reached, the cache service, and the release hosts setup-tools
+  downloads from on a cache miss; the runner's own `Post Complete job` hosts
+  are left off, as in the other lists. `advisories.yml` adds the crates
+  index for Rust and PyPI for Python; `pins` adds
+  `docker-images-prod.s3.dualstack.us-east-1.amazonaws.com`, where Docker Hub
+  served some layers, and `lscr.io` for sharerr-rs.
+- `pins` was on `block` in say-hi alone, by a `pins_egress` template value;
+  with every target on `block` the value is gone and the list is shared.
+- The targets' own Linux jobs follow, from the same baselines: sharerr-rs
+  15, instadroid 13, homebrew-tap 3 and say-hi's arm64 job, each list
+  commented with what reaches each host. Two jobs block with no host
+  allowed, since they reach none. sharerr-rs's `integration.yml` tiers stay
+  `audit`: their torrent clients reach DHT peers at any address and port.
+  sharerr-rs's jobs that run on `RUNNER_LABEL` block on hosted runners and
+  only log on the self-hosted box, which has no agent.
+
 ### say-hi's prettier plugin is type-checked
 
 - Roadmap item 27: say-hi's `.github/prettier-plugin-docs.mjs` carries JSDoc
