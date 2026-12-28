@@ -3,8 +3,9 @@
 # root of the tree they scan.
 #
 # An allow list entry pins a path AND the exact value, so a real secret later
-# pasted into the same file still fails. Add one only with a comment saying
-# what the value is.
+# pasted into the same file still fails, and names its rule in `targetRules`:
+# without one, gitleaks 8.30 skips the whole file its `paths` match. Add one
+# only with a comment saying what the value is.
 
 [extend]
 useDefault = true
@@ -33,6 +34,7 @@ regexes = ['''^(?:[$<{%*]|\.{3}|(?i:password|passwd|changeme|example|secret|test
 # plan-scan's suite: a made-up token its secret-named value pattern must report
 [[allowlists]]
 description = "invented token in the plan-scan suite's fixture plan"
+targetRules = ["generic-api-key"]
 condition = "AND"
 paths = ['''^tests/plan_scan_test\.sh$''']
 regexes = ['''abcdef123456''']

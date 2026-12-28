@@ -4,6 +4,19 @@ What changed in this repository and the files it ships, newest first. A
 [roadmap](ROADMAP.md) item moves here when it is done, with what it left in
 force; nothing checks this file.
 
+## 2026-12-27
+
+### gitleaks allow entries pass their pinned value alone
+
+- Each `[[allowlists]]` entry in the shared `.gitleaks.toml` names its rule,
+  `targetRules = ["generic-api-key"]`: this repository's plan-scan fixture
+  token and sharerr-rs's WireGuard and preview keys. Under gitleaks 8.30.1 an
+  entry with `paths` and `regexes` under `condition = "AND"` and no
+  `targetRules` passed every finding in a file its path matched, not the
+  pinned value alone, which the header claimed. `generic-api-key` is the
+  rule gitleaks' default set reports for each of the four values, from a
+  scan of each file with the defaults alone. The header now says why.
+
 ## 2026-12-26
 
 ### The pull request template asks why agent settings changed
