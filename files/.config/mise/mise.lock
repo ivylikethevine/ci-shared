@@ -146,20 +146,20 @@ provenance = "github-attestations"
 # shared:unless repo=homebrew-tap,python-constricter
 
 [[tools.hadolint]]
-version = "2.16.1"
+version = "2.17.0"
 backend = "aqua:hadolint/hadolint"
 specifiers = ["latest"]
 
 [tools.hadolint."platforms.linux-x64"]
-checksum = "sha256:a61d39d96e6567f80066a978f37374116392ebae7024f1e09130eb1c96402244"
-url = "https://github.com/hadolint/hadolint/releases/download/v2.16.1/hadolint-linux-x86_64"
-url_api = "https://api.github.com/repos/hadolint/hadolint/releases/assets/845529322"
+checksum = "sha256:f6b18723466c74b16396a3d9a7018a7822592978a7246ddb6f4e2de1357706b3"
+url = "https://github.com/hadolint/hadolint/releases/download/v2.17.0/hadolint-linux-x86_64"
+url_api = "https://api.github.com/repos/hadolint/hadolint/releases/assets/901831763"
 provenance = "github-attestations"
 
 [tools.hadolint."platforms.macos-arm64"]
-checksum = "sha256:9c04539bd0eb6306b07bb42431013ddc2099f3d3e2363449df11709008d61712"
-url = "https://github.com/hadolint/hadolint/releases/download/v2.16.1/hadolint-macos-arm64"
-url_api = "https://api.github.com/repos/hadolint/hadolint/releases/assets/845529327"
+checksum = "sha256:bb33421eb8104943f62039656aeb8396a2fbc129a3f83f658217c54ca10c04f2"
+url = "https://github.com/hadolint/hadolint/releases/download/v2.17.0/hadolint-macos-arm64"
+url_api = "https://api.github.com/repos/hadolint/hadolint/releases/assets/901831756"
 provenance = "github-attestations"
 # shared:endif
 # shared:if repo=say-hi
@@ -218,59 +218,59 @@ provenance = "minisign"
 # shared:if repo=say-hi
 
 [[tools.nfpm]]
-version = "2.49.1"
+version = "2.49.2"
 backend = "aqua:goreleaser/nfpm"
 specifiers = ["latest"]
 
 [tools.nfpm."platforms.linux-x64"]
-checksum = "sha256:381db5efc5b65219f14b91aae0493577191ac399d1108abd5d1387a6ff900dd6"
-url = "https://github.com/goreleaser/nfpm/releases/download/v2.49.1/nfpm_2.49.1_Linux_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/goreleaser/nfpm/releases/assets/857293594"
+checksum = "sha256:494554fc9105c0bcea5c5e8e6cb9b4ac155ff5b22f27501c9e9e8d8803ca1c15"
+url = "https://github.com/goreleaser/nfpm/releases/download/v2.49.2/nfpm_2.49.2_Linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/goreleaser/nfpm/releases/assets/868454970"
 provenance = "cosign"
 
 [tools.nfpm."platforms.macos-arm64"]
-checksum = "sha256:107bf5a9119961be59ead1c4819a60b138dad096263fa40adfe46a03c20aa27a"
-url = "https://github.com/goreleaser/nfpm/releases/download/v2.49.1/nfpm_2.49.1_Darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/goreleaser/nfpm/releases/assets/857293506"
+checksum = "sha256:fefbb37d38ab236eb467d01ae231354e87bdeca49556fab0a3799d75de1900c5"
+url = "https://github.com/goreleaser/nfpm/releases/download/v2.49.2/nfpm_2.49.2_Darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/goreleaser/nfpm/releases/assets/868455028"
 provenance = "cosign"
 # shared:endif
 # shared:if repo=sharerr-rs
 
 [[tools.opentofu]]
-version = "1.13.11"
+version = "1.13.12"
 backend = "aqua:opentofu/opentofu"
 specifiers = ["latest"]
 
 [tools.opentofu."platforms.linux-x64"]
-checksum = "sha256:a1a6709a90d0e83a8ad8108df9a1aeec7e9d33127670e5a4ccbe244125a79e44"
+checksum = "sha256:febcebe26ebe2929634b30af516666aa37ca41a96d327c05282180e3f135eaa7"
 checksum_source = "mise-versions"
-url = "https://github.com/opentofu/opentofu/releases/download/v1.13.11/tofu_1.13.11_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/opentofu/opentofu/releases/assets/813176762"
+url = "https://github.com/opentofu/opentofu/releases/download/v1.13.12/tofu_1.13.12_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/opentofu/opentofu/releases/assets/896042155"
 
 [tools.opentofu."platforms.macos-arm64"]
-checksum = "sha256:c8ee182ccaef2385133724d5267143aa209908f959abfa90be327348f21d9c4e"
+checksum = "sha256:12f61c1179823f2026f62c98c47bbb1a877e6a0b31a895adb864ede393dab655"
 checksum_source = "mise-versions"
-url = "https://github.com/opentofu/opentofu/releases/download/v1.13.11/tofu_1.13.11_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/opentofu/opentofu/releases/assets/813176181"
+url = "https://github.com/opentofu/opentofu/releases/download/v1.13.12/tofu_1.13.12_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/opentofu/opentofu/releases/assets/896041375"
 # shared:endif
 # shared:if repo=say-hi,python-constricter
 
 [[tools.osv-scanner]]
-version = "2.7.1"
+version = "2.8.0"
 backend = "aqua:google/osv-scanner"
 specifiers = ["latest"]
 
 [tools.osv-scanner."platforms.linux-x64"]
-checksum = "sha256:fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8"
+checksum = "sha256:8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494"
 checksum_source = "mise-versions"
-url = "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64"
-url_api = "https://api.github.com/repos/google/osv-scanner/releases/assets/726165286"
+url = "https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64"
+url_api = "https://api.github.com/repos/google/osv-scanner/releases/assets/893654807"
 
 [tools.osv-scanner."platforms.macos-arm64"]
-checksum = "sha256:b22c02877a811c8f78956e8643efa554932b7378f590d13f8e97d4e9448a29f3"
+checksum = "sha256:43dae2cfd45e3ccddeef50218a098a89b35e6f72aad500b94095cea58fad3ee8"
 checksum_source = "mise-versions"
-url = "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_darwin_arm64"
-url_api = "https://api.github.com/repos/google/osv-scanner/releases/assets/726165290"
+url = "https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_darwin_arm64"
+url_api = "https://api.github.com/repos/google/osv-scanner/releases/assets/893654673"
 # shared:endif
 
 [[tools.rg]]
@@ -368,20 +368,20 @@ url_api = "https://api.github.com/repos/crate-ci/typos/releases/assets/815617361
 # shared:if repo=sharerr-rs
 
 [[tools.yq]]
-version = "4.54.3"
+version = "4.55.1"
 backend = "aqua:mikefarah/yq"
 specifiers = ["latest"]
 
 [tools.yq."platforms.linux-x64"]
-checksum = "sha256:129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973"
-url = "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_amd64"
-url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/726219936"
+checksum = "sha256:6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9"
+url = "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_amd64"
+url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/872912761"
 provenance = "cosign"
 
 [tools.yq."platforms.macos-arm64"]
-checksum = "sha256:a2aebb93b5bdcb61bb76f630e42a0ef6a3ee10842a6516cd7b9e4080786ec593"
-url = "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_darwin_arm64"
-url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/726219940"
+checksum = "sha256:62907c8dd0e5b1679716271c7f9b1e21f09678f0a2d3b02cbad27d86b3189c13"
+url = "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_darwin_arm64"
+url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/872912765"
 provenance = "cosign"
 # shared:endif
 
