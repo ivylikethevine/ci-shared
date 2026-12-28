@@ -33,7 +33,8 @@ jobs:
       # (GitHub's, HashiCorp's and Debian's), mise's own version and checksum
       # service, which `mise lock` reads, sigstore's trust root, which it
       # fetches to verify a cosign-signed release it locks, the npm registry,
-      # PyPI and the artifact service.
+      # PyPI, the Go module proxy, for scripts/go's builds, and the artifact
+      # service.
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
@@ -54,6 +55,7 @@ jobs:
             registry.npmjs.org:443
             pypi.org:443
             files.pythonhosted.org:443
+            proxy.golang.org:443
 
       # dev's pins and dev's scripts: the pull request goes into dev
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -11,11 +11,14 @@
 #
 #   scripts/own_files.sh [--check]
 #
-# --check writes nothing and fails, naming each, when a copy is out of date.
+# A copy is written only once its render succeeds, so a render that fails
+# leaves it as it was. --check writes nothing and fails, naming each, when a
+# copy is out of date.
 set -euo pipefail
 
 # shellcheck source=./lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+ci_tmpdir
 
 # each path, then the key=value pairs it is rendered with
 OWN=(
@@ -41,7 +44,8 @@ for row in "${OWN[@]}"; do
     fi
   else
     # shellcheck disable=SC2086 # as above
-    ci_render "$path" $vars >"$CI_SHARED_DIR/$path"
+    ci_render "$path" $vars >"$CI_TMP/own"
+    cat "$CI_TMP/own" >"$CI_SHARED_DIR/$path"
   fi
 done
 exit "$stale"

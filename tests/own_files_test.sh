@@ -55,4 +55,13 @@ test_check_names_each_stale_copy() {
   t_no_out "link-check.yml"
 }
 
+test_failed_render_leaves_the_copy() {
+  fixture
+  "$SCRIPTS/own_files.sh"
+  rm "$T/tree/files/.github/workflows/codeql.yml"
+  t_run "$SCRIPTS/own_files.sh"
+  [ "$T_RC" != 0 ] || t_fail "exit 0, wanted the render's failure"
+  t_file "$T/tree/.github/workflows/codeql.yml" $'name: CodeQL\nlang: go\nactions: true'
+}
+
 t_main
