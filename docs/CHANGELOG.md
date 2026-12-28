@@ -4,6 +4,16 @@ What changed in this repository and the files it ships, newest first. A
 [roadmap](ROADMAP.md) item moves here when it is done, with what it left in
 force; nothing checks this file.
 
+## 2026-12-28
+
+### The tool bump builds the Go helpers again
+
+- `bump-tools.yml`'s `block` list lacked `proxy.golang.org`, so
+  `scripts/go/template` did not build and the bump run failed.
+- `scripts/own_files.sh` then emptied `.github/workflows/codeql.yml`: it
+  truncated each copy before rendering it. A copy is now written only once its
+  render succeeds.
+
 ## 2026-12-27
 
 ### The shared Linux jobs run under `block`
