@@ -13,15 +13,17 @@ finished item moves to [CHANGELOG.md](CHANGELOG.md).
 - **Verified:** in CI, `Checks`, `Coverage` and `Canary` pass on the tree
   with the Go programs, each building them under `block`; a `Sync` run passed
   `scripts/go.sh sync-remote` with a write, one target's sync pull request
-  updated and the other four in line with `files/`; and `setup-tools`
-  installs through mise here and in say-hi.
+  updated and the other four in line with `files/`; `setup-tools`
+  installs through mise here and in say-hi; `sync.yml`'s
+  `scripts/go.sh protection` step passes; `CodeQL (go)` passes here and in
+  say-hi; and `Canary` passes with the shared `.golangci.yml` written into
+  say-hi, whose lint group passes golangci-lint and `tsc` in CI.
 - **Not run or not done:** a `Bump tools` run that moves the lock (item 13);
   a say-hi image scan that takes trivy's `ghcr.io` fallback under `block`;
-  the targets' own checks; and a weekly `Sync` run as `sync.yml` now has it:
-  its `scripts/go.sh protection`, `scripts/go.sh rulesets diff` and
-  `scripts/go.sh sync-remote --drift` steps and its health job have not run
-  in CI since they became Go programs (item 35); nor has the `CodeQL (go)`
-  job, or `Canary` with the shared `.golangci.yml`.
+  the other targets' own checks; and the steps only a weekly `Sync` run
+  takes: `scripts/go.sh rulesets diff`, `scripts/go.sh sync-remote --drift`
+  and the health job have not run in CI since they became Go programs
+  (item 35).
 - **Open questions:** item 35's, which of the scripts left stay bash.
 
 ## Order of work
@@ -29,18 +31,16 @@ finished item moves to [CHANGELOG.md](CHANGELOG.md).
 Ranked by value for size. Items are numbered through the file; a letter marks
 one step of an item. S, M and L are sizes.
 
-- Item 27, a type check for say-hi's prettier plugin (S): `tsc` passes, and
-  left is say-hi's lint group run with it.
 - Item 13, which waits on a `Bump tools` run that moves the mise lock (S).
 - Item 35, Go for the tooling here (L): the ports and steps a and b are
-  written, and left are their first runs in CI, its open question and a
+  done but for step a's ruleset, and left are its open question and a
   weekly `Sync` run.
 - Item 22, the shared `AGENTS.md` (M).
 - Item 15, the shared `.claude/settings.json` (M).
 - Item 2, `block` for the remaining Linux `audit` jobs (M).
 
 On hold: items 4 and 6 (an actionlint release) and 7 (jactionlint's release
-history). Later: item 8, and the candidates 29 to 34 and 36 to 38.
+history). Later: item 8, and the candidates 29 to 33 and 36.
 
 ## Now
 
@@ -121,8 +121,8 @@ history). Later: item 8, and the candidates 29 to 34 and 36 to 38.
   `Client` carrying a target's token; then `scripts/go/protection` in place
   of `check_protection.sh`; then `scripts/go/sync-remote` in place of
   `sync_remote.sh`, on `internal/render` and `internal/protect`, which the
-  template and protection programs now share with it
-  ([CHANGELOG](CHANGELOG.md)).
+  template and protection programs now share with it; then step b, the Go
+  lint setup shared with say-hi ([CHANGELOG](CHANGELOG.md)).
 - **Where it fits less:** the shared scripts in `files/.github/scripts/` (7,
   1,478 lines) run in every target's CI from a checkout, where a Go program
   needs a toolchain or a built binary on the runner; `files/.claude/plan-scan`
@@ -133,68 +133,23 @@ history). Later: item 8, and the candidates 29 to 34 and 36 to 38.
   `proxy.golang.org` in their allow lists, and so does `Canary`. A `Sync`
   run's `scripts/go.sh sync-remote` checked every target's protection,
   updated one target's sync pull request with a signed commit and found the
-  other four in line with `files/`.
-- **Not run in CI yet:** as `sync.yml`'s own steps, which the weekly run
-  takes, `scripts/go.sh protection`, `scripts/go.sh rulesets diff` and
+  other four in line with `files/`. `sync.yml`'s `scripts/go.sh protection`
+  step passes on a dispatched run.
+- **Not run in CI yet:** as `sync.yml`'s own steps, which only the weekly
+  run takes, `scripts/go.sh rulesets diff` and
   `scripts/go.sh sync-remote --drift`; and `sync-remote --dry-run`. The
-  `ubuntu-26.04` image's software list has Go 1.25, 1.26 and 1.27; which one
-  is on `PATH` was not read, and `go.mod` asks for 1.25.
+  `ubuntu-26.04` image's software list has Go 1.25, 1.26 and 1.27; the
+  `CodeQL (go)` job's log reads go1.26.12 on `PATH`, and `go.mod` asks for
+  1.25.
 - **Open:** which of the scripts left are wrappers that stay bash
   (`apply_bumps.sh`, `bump_pins.sh`, `bump_pr.sh`, `canary.sh`, `census.sh`,
   `check.sh`, `egress_*.sh`, `mise_lock.sh`, `own_files.sh`, `stale_pins.sh`,
   `sync_local.sh`, `sync_prs.sh`, `usage.sh`).
 - **35a. CodeQL over the Go here (S):** written
-  ([CHANGELOG](CHANGELOG.md)), for say-hi's `tests/go` too. Left: the
-  `CodeQL (go)` job's first run in each,
-  which shows whether CodeQL's autobuild finds the module in `scripts/` and
-  not at the root, and with which Go; then the live ruleset imported with
-  the check required, which `scripts/go.sh rulesets diff` reports as a
-  difference until it is.
-- **35b. The Go lint setup, shared (M):** written
-  ([CHANGELOG](CHANGELOG.md)), and so are say-hi's check that runs
-  golangci-lint over its module, in its lint group's drift suite, and its
-  `docs/FILES.md` row. The config as say-hi receives it reports 693
-  findings on that module (golangci-lint 2.16.0, 11 files held until now to
-  `gofmt`, `go vet` and their own tests): revive 236 (`add-constant` 119,
-  `line-length-limit` 70, `cognitive-complexity` 32), `wsl_v5` 211,
-  `nlreturn` 101, `exhaustruct_v5` 42, `varnamelen` 31, and 72 across
-  seventeen more linters. Left: those findings fixed in say-hi, or its
-  check held back until they are, since the check fails its lint group as
-  it stands; `Canary` with `.golangci.yml` written into say-hi; and the
-  check's first run, which needs the config and the mise entry synced into
-  say-hi first.
-
-### Checks to add
-
-#### 27. Type-check say-hi's `prettier-plugin-docs.mjs` (S)
-
-- **What:** JSDoc types on `.github/prettier-plugin-docs.mjs` (190 lines)
-  and `tsc --checkJs --noEmit` over it in the lint gate. The file is say-hi's
-  own, the prettier plugin its gate loads to write each doc's `## Contents`
-  list; say-hi's tree names no `typescript`, `checkJs` or `@ts-check`, so a
-  wrong node shape there shows only when prettier runs.
-- **How:** `typescript` and node's types pinned in a package file of say-hi's
-  own, `.github/typecheck/package.json` with its lock and a `tsconfig.json`
-  naming the plugin, installed by a second `npm ci`; the JSDoc in the plugin;
-  and `tsc -p .github/typecheck` as a check of its lint group's tools suite.
-  Here, the npm entry of `files/.github/dependabot.yml` names
-  `/.github/typecheck` beside `/.github` in say-hi's block.
-- **Done:** the Dependabot row here; in say-hi, the package file and its
-  lock (typescript 7.1.2, `@types/node` 24.19.5), and one run of
-  `tsc -p .github/typecheck` over the typed plugin with no finding, then
-  `prettier --check` with the plugin over its Markdown, unchanged.
-- **Left:** in say-hi, its lint group run with the new check, and a control:
-  `tsc` was not shown to fail on a wrong type there.
-- **Read (prettier 3.10.1's declarations):** `index.d.ts` exports
-  `Plugin<T>`, `Parser<T>` and `Printer<T>`, with `Plugin.parsers` a map of
-  `Parser<T>`, and `prettier/plugins/markdown` ships a `markdown.d.ts`
-  declaring `parsers` and `printers`. The plugin exports `parsers.markdown`
-  alone, the built-in parser with its own `preprocess`, so the JSDoc can name
-  prettier's types with nothing added.
-- **Why not a block in the shared package file:** a marker is a `#` comment
-  line, which JSON has none of; this repository's own `.github/package.json`
-  is a link to the unrendered file, which `npm ci` here reads; and npm
-  rewrites the lock at each bump, markers and all.
+  ([CHANGELOG](CHANGELOG.md)), for say-hi's `tests/go` too, and the
+  `CodeQL (go)` job passes in each, autobuild finding the module in
+  `scripts/` here. Left: the live ruleset imported with the check required,
+  which `scripts/go.sh rulesets diff` reports as a difference until it is.
 
 ### Safeguards to share
 
@@ -395,12 +350,6 @@ read, and none there covers workflows yet. A rule scoped to
 `.github/workflows/` and `.github/actions/` would hold this note, and items
 30 and 31's conventions with it. Proposed, not chosen.
 
-#### 34. Build timing before caching (S)
-
-say-hi's harness prints each image build's seconds, so a layer cache can be
-weighed from one run's log. The same one-line measurement in the other
-targets' docker builds would say whether any merits a cache.
-
 ### Candidates from a read of the settings, ignore and editor files
 
 #### 36. `rulesets apply`, and the workflow token's default (M)
@@ -420,23 +369,6 @@ targets' docker builds would say whether any merits a cache.
   never from `sync.yml`, whose App holds no Administration permission.
 - **Verify first:** that a ruleset's `PUT` replaces it whole, and what the
   App's tokens read of the two keys.
-
-#### 37. A shared hook under `/.claude/hooks` would be ignored (S)
-
-The shared `.gitignore` ignores the paths a sandboxed session mounts
-placeholders over. For `/.vscode` it adds `!/.vscode/`, so the placeholder, a
-file, stays ignored and a real folder is never hidden. `/.claude/hooks` and
-the other entries that are folders where they are real have no such line, so
-the first file of a shared hook (item 15) would need `git add -f`, with no
-warning. One `!/<path>/` line for each. Verify first: that git reads the pair
-as written over a sandbox mount.
-
-#### 38. `.editorconfig`: tabs for a Makefile (S)
-
-The shared `.editorconfig` sets tabs for Go alone, so a `Makefile` or a `*.mk`
-in a target would get space-indented recipes from an editor that reads it. No
-target holds one, by a walk three levels down, so it costs nothing until one
-does: a `[{Makefile,*.mk}]` section with `indent_style = tab`.
 
 ### More files into `files/`
 

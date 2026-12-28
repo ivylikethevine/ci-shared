@@ -6,6 +6,56 @@ force; nothing checks this file.
 
 ## 2026-12-27
 
+### say-hi's prettier plugin is type-checked
+
+- Roadmap item 27: say-hi's `.github/prettier-plugin-docs.mjs` carries JSDoc
+  types, and its lint group's tools suite runs `tsc -p .github/typecheck`
+  over it, with typescript and `@types/node` pinned in say-hi's own
+  `.github/typecheck/package.json` and its lock; the npm entry of
+  `files/.github/dependabot.yml` names `/.github/typecheck` in say-hi's
+  block. The check passes in say-hi's CI. A control, a copy of the plugin
+  with `anchor()`'s `text` declared a number, run under the check's own
+  settings, fails with TS2339 on that copy, and the check passes on the
+  plugin itself (`tests/scratch/typecheck_control.sh`, since deleted).
+
+### A real `.claude` folder of agents, hooks or skills is not ignored
+
+- Roadmap item 37: the shared `.gitignore` adds `!/.claude/<name>/` for
+  `agents`, `commands`, `hooks`, `output-styles`, `skills` and `workflows`,
+  as it does for `/.vscode`. The sandbox's placeholder there, a device and
+  not a folder, matches the ignore line alone and stays ignored; a real
+  folder's files show as untracked, so a shared hook needs no `git add -f`.
+  `git check-ignore -v` over the mounted devices names their ignore lines,
+  and with `--no-index` over a file in each folder names none, while
+  `/.claude/routines`, with no such line, still ignores one; `git status`
+  shows no device. `routines` gets none: whether Claude Code keeps it as a
+  folder was not read.
+
+### Tabs for a Makefile
+
+- Roadmap item 38: the shared `.editorconfig` sets `indent_style = tab` for
+  `Makefile` and `*.mk`, whose recipe lines make reads by their leading tab.
+  No target holds one yet.
+
+### Image build times in the other targets
+
+- Roadmap item 34, measured from the `build-push-action` step's duration in
+  the targets' latest runs, so no timing line was added: sharerr-rs's
+  `docker.yml` builds `sharerr` in 175 seconds on a pull request and 243 on
+  a tag, and `lighthouse` in 167 on a tag; instadroid's `ci.yml` builds its
+  image in 21 to 39 seconds and `publish.yml` in 40. Every build that runs on
+  a pull request already reads and writes a `type=gha` layer cache;
+  `publish.yml`, which has none, runs on a tag alone. homebrew-tap's image
+  builds are in `docs/tapes/fixtures.sh`, a local script no workflow runs.
+  No build gains a cache from this.
+
+### say-hi's Go passes the shared lint config
+
+- Roadmap item 35's step b is finished: say-hi's lint group runs
+  golangci-lint 2.16.0 with the shared `.golangci.yml` over `tests/go` with
+  no finding, in its CI, and `Canary` passes with the config written into
+  say-hi.
+
 ### gitleaks allow entries pass their pinned value alone
 
 - Each `[[allowlists]]` entry in the shared `.gitleaks.toml` names its rule,
