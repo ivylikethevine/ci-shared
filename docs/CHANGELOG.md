@@ -4,6 +4,91 @@ What changed in this repository and the files it ships, newest first. A
 [roadmap](ROADMAP.md) item moves here when it is done, with what it left in
 force; nothing checks this file.
 
+## 2026-12-27
+
+### The shared Linux jobs run under `block`
+
+- Roadmap item 2's shared part: `advisories.yml`'s job and `image-scan.yml`'s
+  published-image and `pins` jobs set `egress-policy: block` with an allow
+  list, from `scripts/egress_baseline.sh` over each workflow's last 10
+  successful runs in sharerr-rs and instadroid. Each list holds every host a
+  step reached, the cache service, and the release hosts setup-tools
+  downloads from on a cache miss; the runner's own `Post Complete job` hosts
+  are left off, as in the other lists. `advisories.yml` adds the crates
+  index for Rust and PyPI for Python; `pins` adds
+  `docker-images-prod.s3.dualstack.us-east-1.amazonaws.com`, where Docker Hub
+  served some layers, and `lscr.io` for sharerr-rs.
+- `pins` was on `block` in say-hi alone, by a `pins_egress` template value;
+  with every target on `block` the value is gone and the list is shared.
+- The targets' own Linux jobs follow, from the same baselines: sharerr-rs
+  15, instadroid 13, homebrew-tap 3 and say-hi's arm64 job, each list
+  commented with what reaches each host. Two jobs block with no host
+  allowed, since they reach none. sharerr-rs's `integration.yml` tiers stay
+  `audit`: their torrent clients reach DHT peers at any address and port.
+  sharerr-rs's jobs that run on `RUNNER_LABEL` block on hosted runners and
+  only log on the self-hosted box, which has no agent.
+
+### say-hi's prettier plugin is type-checked
+
+- Roadmap item 27: say-hi's `.github/prettier-plugin-docs.mjs` carries JSDoc
+  types, and its lint group's tools suite runs `tsc -p .github/typecheck`
+  over it, with typescript and `@types/node` pinned in say-hi's own
+  `.github/typecheck/package.json` and its lock; the npm entry of
+  `files/.github/dependabot.yml` names `/.github/typecheck` in say-hi's
+  block. The check passes in say-hi's CI. A control, a copy of the plugin
+  with `anchor()`'s `text` declared a number, run under the check's own
+  settings, fails with TS2339 on that copy, and the check passes on the
+  plugin itself (`tests/scratch/typecheck_control.sh`, since deleted).
+
+### A real `.claude` folder of agents, hooks or skills is not ignored
+
+- Roadmap item 37: the shared `.gitignore` adds `!/.claude/<name>/` for
+  `agents`, `commands`, `hooks`, `output-styles`, `skills` and `workflows`,
+  as it does for `/.vscode`. The sandbox's placeholder there, a device and
+  not a folder, matches the ignore line alone and stays ignored; a real
+  folder's files show as untracked, so a shared hook needs no `git add -f`.
+  `git check-ignore -v` over the mounted devices names their ignore lines,
+  and with `--no-index` over a file in each folder names none, while
+  `/.claude/routines`, with no such line, still ignores one; `git status`
+  shows no device. `routines` gets none: whether Claude Code keeps it as a
+  folder was not read.
+
+### Tabs for a Makefile
+
+- Roadmap item 38: the shared `.editorconfig` sets `indent_style = tab` for
+  `Makefile` and `*.mk`, whose recipe lines make reads by their leading tab.
+  No target holds one yet.
+
+### Image build times in the other targets
+
+- Roadmap item 34, measured from the `build-push-action` step's duration in
+  the targets' latest runs, so no timing line was added: sharerr-rs's
+  `docker.yml` builds `sharerr` in 175 seconds on a pull request and 243 on
+  a tag, and `lighthouse` in 167 on a tag; instadroid's `ci.yml` builds its
+  image in 21 to 39 seconds and `publish.yml` in 40. Every build that runs on
+  a pull request already reads and writes a `type=gha` layer cache;
+  `publish.yml`, which has none, runs on a tag alone. homebrew-tap's image
+  builds are in `docs/tapes/fixtures.sh`, a local script no workflow runs.
+  No build gains a cache from this.
+
+### say-hi's Go passes the shared lint config
+
+- Roadmap item 35's step b is finished: say-hi's lint group runs
+  golangci-lint 2.16.0 with the shared `.golangci.yml` over `tests/go` with
+  no finding, in its CI, and `Canary` passes with the config written into
+  say-hi.
+
+### gitleaks allow entries pass their pinned value alone
+
+- Each `[[allowlists]]` entry in the shared `.gitleaks.toml` names its rule,
+  `targetRules = ["generic-api-key"]`: this repository's plan-scan fixture
+  token and sharerr-rs's WireGuard and preview keys. Under gitleaks 8.30.1 an
+  entry with `paths` and `regexes` under `condition = "AND"` and no
+  `targetRules` passed every finding in a file its path matched, not the
+  pinned value alone, which the header claimed. `generic-api-key` is the
+  rule gitleaks' default set reports for each of the four values, from a
+  scan of each file with the defaults alone. The header now says why.
+
 ## 2026-12-26
 
 ### The pull request template asks why agent settings changed

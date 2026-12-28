@@ -70,17 +70,16 @@ Which repositories receive each shared file, written by
 - `.gitignore` in homebrew-tap: `stray_files=true`
 - every template in instadroid: `language=python`
 - `.github/workflows/advisories.yml` in instadroid: `tool=pip-audit`
-- `.github/workflows/image-scan.yml` in instadroid: `image_name=instadroid pins_egress=audit trivyignore=.trivyignore`
+- `.github/workflows/image-scan.yml` in instadroid: `image_name=instadroid trivyignore=.trivyignore`
 - `.gitignore` in instadroid: `images=true stray_files=true`
 - `_config.yml` in instadroid: `description=A real, logged-in Instagram Android app running in redroid, publishing the chronological Following feed as Atom for FreshRSS. title=instadroid`
 - every template in python-constricter: `language=python`
 - `.gitignore` in python-constricter: `stray_files=true`
 - `.github/workflows/codeql.yml` in say-hi: `language=go`
-- `.github/workflows/image-scan.yml` in say-hi: `pins_egress=block`
 - `.gitignore` in say-hi: `images=true stray_files=true`
 - `.golangci.yml` in say-hi: `go_module=say-hi/tests`
 - `_config.yml` in say-hi: `description=A greeting, a prompt, and your aliases on every machine you ssh, docker, podman, nomad, or kubectl into - without installing anything there. title=say-hi`
 - every template in sharerr-rs: `language=rust`
 - `.github/workflows/advisories.yml` in sharerr-rs: `tool=cargo-deny`
-- `.github/workflows/image-scan.yml` in sharerr-rs: `image_name=sharerr pins_egress=audit trivyignore=docker/.trivyignore`
+- `.github/workflows/image-scan.yml` in sharerr-rs: `image_name=sharerr trivyignore=docker/.trivyignore`
 - `_config.yml` in sharerr-rs: `description=Share your media library with friends, over the tools you already run. title=sharerr`

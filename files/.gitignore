@@ -32,6 +32,14 @@ CLAUDE.local.md
 /.claude/skills
 /.claude/workflows
 /.claude/.cc-writes
+# the device alone: where one of these is a real folder, its files are the
+# repository's own
+!/.claude/agents/
+!/.claude/commands/
+!/.claude/hooks/
+!/.claude/output-styles/
+!/.claude/skills/
+!/.claude/workflows/
 # shared:if repo=ci-shared
 # the device alone: a .vscode/ directory, the shared one under files/, stays
 /.vscode
